@@ -20,7 +20,6 @@ import com.example.demo.entity.Course;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.InternshipTest;
 import com.example.demo.entity.Internships;
-import com.example.demo.entity.Student;
 import com.example.demo.enums.ApplicationStatus;
 import com.example.demo.enums.CourseStatus;
 import com.example.demo.repository.AdminRepository;
@@ -28,7 +27,6 @@ import com.example.demo.repository.ApplicationRepository;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.InternshipRepository;
 import com.example.demo.repository.InternshipTestRepository;
-import com.example.demo.repository.StudentRepository;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -49,8 +47,6 @@ public class AdminInternshipController {
 	@Autowired
 	private ApplicationRepository applicationRepo;
 
-	@Autowired
-	private StudentRepository studentRepo;
 
 	@Autowired
 	private EmailService emailService;

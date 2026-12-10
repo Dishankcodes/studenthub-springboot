@@ -73,14 +73,6 @@ public class TeacherController {
 	@Autowired
 	private FileStorageService fileStorage;
 
-	private boolean isBlocked(Teacher teacher) {
-		return teacher.getStatus() == TeacherStatus.BLOCKED;
-	}
-
-	private boolean isSuspended(Teacher teacher) {
-		return teacher.getStatus() == TeacherStatus.SUSPENDED;
-	}
-
 	/** The logged-in teacher (AuthInterceptor guarantees "teacherId" is set), or null if the row is gone. */
 	private Teacher sessionTeacher(HttpSession session) {
 		Integer teacherId = (Integer) session.getAttribute("teacherId");

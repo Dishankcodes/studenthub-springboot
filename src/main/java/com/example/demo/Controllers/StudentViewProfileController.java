@@ -15,17 +15,14 @@ import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Course;
 import com.example.demo.entity.Enrollment;
 import com.example.demo.entity.InstructorFeedback;
-import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
 import com.example.demo.entity.TeacherProfile;
 import com.example.demo.enums.CourseStatus;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.ChatUserRepository;
-import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.InstructorFeedbackRepository;
-import com.example.demo.repository.StudentRepository;
 import com.example.demo.repository.TeacherProfileRepo;
 import com.example.demo.repository.TeacherRepository;
 
@@ -37,8 +34,6 @@ public class StudentViewProfileController {
 	@Autowired
 	private ChatUserRepository chatUserRepo;
 
-	@Autowired
-	private StudentRepository studentRepo;
 
 	@Autowired
 	private TeacherRepository teacherRepo;
@@ -52,8 +47,6 @@ public class StudentViewProfileController {
 	@Autowired
 	private EnrollmentRepository enrollmentRepo;
 
-	@Autowired
-	private ConnectionRepository connectionRepo;
 
 	@Autowired
 	private InstructorFeedbackRepository feedbackRepo;

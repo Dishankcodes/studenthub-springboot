@@ -21,7 +21,6 @@ import com.example.demo.enums.AnnouncementAudience;
 import com.example.demo.enums.AnnouncementType;
 import com.example.demo.enums.NoteStatus;
 import com.example.demo.repository.AnnouncementRepository;
-import com.example.demo.repository.InstructorFeedbackRepository;
 import com.example.demo.repository.NoteCategoryRepository;
 import com.example.demo.repository.TeacherNotesRepository;
 
@@ -34,8 +33,6 @@ public class AdminOtherController {
 	@Autowired
 	private TeacherNotesRepository teacherNoteRepo;
 
-	@Autowired
-	private InstructorFeedbackRepository instructorFeedbackRepo;
 
 	@Autowired
 	private AnnouncementRepository announcementRepo;

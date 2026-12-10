@@ -31,8 +31,6 @@ public interface ConnectionRepository extends JpaRepository<Connection, Integer>
 
 	Long countByReceiverIdAndStatus(Integer id, ConnectionStatus pending);
 
-	long countBySenderRefIdOrReceiverRefId(Integer id, Integer id2);
-
 	void deleteBySender_IdOrReceiver_Id(Integer senderId, Integer receiverId);
 
 	/** All connections between two chat users, in either direction. */

@@ -240,8 +240,8 @@ public class StudentCourseController {
 			return "redirect:/student-course";
 		}
 
-		// TODO: paid courses currently enroll directly (no payment gateway yet). Add a real
-		// payment step here before creating the enrollment when course.getType() == CourseType.paid.
+		// Note: paid courses currently enroll directly (no payment gateway yet). A real
+		// payment step would go here, before the enrollment is created, for paid courses.
 
 		Enrollment e = new Enrollment();
 		e.setStudent(student);
