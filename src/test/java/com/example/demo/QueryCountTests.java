@@ -65,7 +65,7 @@ import jakarta.persistence.EntityManagerFactory;
 class QueryCountTests {
 
 	/** Maximum statements allowed per page with the seeded data below. */
-	private static final int BUDGET = 60;
+	private static final int BUDGET = 30;
 
 	@Autowired MockMvc mvc;
 	@Autowired EntityManagerFactory emf;
