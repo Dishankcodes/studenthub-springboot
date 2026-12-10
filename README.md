@@ -175,7 +175,19 @@ EduPlatform/
 - access control,
 - password hashing,
 - upload safety,
-- that every main page renders for each role.
+- that every main page renders for each role (with open-in-view off, so a page that reads unloaded data fails the test),
+- forgot-password, email verification, list paging and the admin audit log,
+- that the Flyway baseline matches the entities.
+
+CI (GitHub Actions) runs the same tests on every push and pull request to `master`.
+
+### Database migrations (Flyway)
+
+The schema is versioned in `src/main/resources/db/migration`.
+
+- `V1__baseline_schema.sql` is the full schema. It only runs on an **empty** database. An existing database is marked as version 1 on first start and nothing in it changes.
+- For a schema change, add a new file such as `V2__add_course_language.sql`. Flyway runs it once on the next start, in version order. Never edit a migration that has already run anywhere.
+- Hibernate still adds missing tables and columns as a safety net (`DDL_AUTO=update`, the default). Once production has started with Flyway, set `DDL_AUTO=validate` so only migrations change the schema.
 
 ### Docker
 
@@ -190,6 +202,8 @@ docker run -p 8082:8082 -e DB_URL=... -e DB_USER=... -e DB_PASS=... -e MAIL_USER
 - Passwords are hashed with BCrypt. Old plain-text passwords still work and are upgraded automatically on the next login.
 - Uploads go through `Service/FileStorageService`, which checks file types and cleans up file names. Private folders such as lesson videos, resumes and certificates are access-checked.
 - Cross-site POSTs are blocked by `config/SameOriginFilter` and the SameSite session cookie.
+- Login and code forms are rate-limited per IP (`security/LoginRateLimiter`). New students confirm their email with a code (`EMAIL_VERIFICATION`, default on).
+- Every admin change and every admin sign-in attempt is recorded in the audit log (`config/AdminAuditInterceptor`, admin page "Audit Log").
 
 ---
 

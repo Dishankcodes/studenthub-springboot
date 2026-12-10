@@ -329,12 +329,13 @@ public class AdminController {
 
 		long publishedCourses = courses.stream().filter(c -> c.getStatus() == CourseStatus.PUBLISHED).count();
 
+		// one grouped count instead of loading every enrollment of every course
 		Map<Integer, Long> courseStudentCount = new HashMap<>();
-
 		for (Course c : courses) {
-			long count = (c.getEnrollments() != null) ? c.getEnrollments().size() : 0;
-
-			courseStudentCount.put(c.getCourseId(), count);
+			courseStudentCount.put(c.getCourseId(), 0L);
+		}
+		for (Object[] row : enrollmentRepo.countEnrollmentsPerCourseByTeacher(teacherId)) {
+			courseStudentCount.put((Integer) row[0], ((Number) row[1]).longValue());
 		}
 
 		ChatUser chatUser = chatUserRepo.findByRefIdAndType(teacherId, UserType.TEACHER).orElse(null);

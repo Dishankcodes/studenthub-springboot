@@ -11,6 +11,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.hibernate.Hibernate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -131,6 +133,8 @@ public class StudentCourseController {
 		return "student-course";
 	}
 
+	// read-only transaction: the lazy collections used below (and by the page) load inside it
+	@Transactional(readOnly = true)
 	@GetMapping("/student-course-details")
 	public String viewCourse(@RequestParam(required = false) Integer courseId, Model model, HttpSession session) {
 		if (courseId == null) {
@@ -141,6 +145,8 @@ public class StudentCourseController {
 		if (course == null) {
 			return "redirect:/student-course";
 		}
+
+		Hibernate.initialize(course.getHighlights()); // shown on the page
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 		Integer teacherId = course.getTeacher().getTeacherId();
@@ -278,6 +284,8 @@ public class StudentCourseController {
 		}
 	}
 
+	// read-only transaction: the lazy collections used below (and by the page) load inside it
+	@Transactional(readOnly = true)
 	@GetMapping("/student-course-player/{courseId}")
 	public String openCoursePlayer(@PathVariable Integer courseId, @RequestParam(required = false) Integer lessonId,
 			@RequestParam(required = false) Boolean certError, Model model, HttpSession session) {

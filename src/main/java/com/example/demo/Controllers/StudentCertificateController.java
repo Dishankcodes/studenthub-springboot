@@ -8,6 +8,7 @@ import java.time.LocalDate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -53,6 +54,7 @@ public class StudentCertificateController {
 	@Autowired
 	private FileStorageService storage;
 
+	@Transactional // may save the certificate record; also lets the course structure load
 	@GetMapping("/student/certificate/{courseId}")
 	public String generateCertificate(@PathVariable Integer courseId, HttpSession session) throws Exception {
 
