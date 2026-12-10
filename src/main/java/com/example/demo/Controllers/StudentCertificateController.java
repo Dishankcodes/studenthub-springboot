@@ -23,6 +23,7 @@ import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.LessonProgressRepository;
 import com.example.demo.repository.StudentRepository;
+import com.example.demo.util.CertificateNumber;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Image;
@@ -97,7 +98,10 @@ public class StudentCertificateController {
 		}
 
 		/* 4. Generate PDF */
-		String certNumber = "CERT-" + System.currentTimeMillis();
+		// Random, unguessable number: the /verify/{certNumber} page is public, so a
+		// predictable (timestamp-based) number would let anyone enumerate certificates
+		// and harvest the student names and courses shown there.
+		String certNumber = CertificateNumber.generate("CERT");
 		String pdfPath = generatePdf(student, course, template, certNumber);
 
 		/* 5. Save record */
