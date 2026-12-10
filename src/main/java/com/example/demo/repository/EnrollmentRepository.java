@@ -62,4 +62,29 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
 	long countDistinctAllStudents();
 
 	List<Enrollment> findByCourseCourseId(Integer courseId);
+
+	long countByCourseCourseId(Integer courseId);
+
+	@Query("""
+			SELECT e.course.courseId, COUNT(e)
+			FROM Enrollment e
+			WHERE e.course.teacher.teacherId = :teacherId
+			GROUP BY e.course.courseId
+			""")
+	List<Object[]> countEnrollmentsPerCourseByTeacher(Integer teacherId);
+
+	long countByCompletedAtIsNotNull();
+
+	@Query("SELECT COALESCE(SUM(e.course.price), 0) FROM Enrollment e WHERE e.course.type = com.example.demo.enums.CourseType.paid")
+	Double totalPaidRevenue();
+
+	List<Enrollment> findTop5ByOrderByEnrolledAtDesc();
+
+	@Query("""
+			SELECT e.course.title, COUNT(e)
+			FROM Enrollment e
+			GROUP BY e.course.courseId, e.course.title
+			ORDER BY COUNT(e) DESC
+			""")
+	List<Object[]> countEnrollmentsPerCourse(org.springframework.data.domain.Pageable pageable);
 }

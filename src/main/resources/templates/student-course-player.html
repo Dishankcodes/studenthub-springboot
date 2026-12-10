@@ -574,8 +574,9 @@
 
         <div class="topbar-right">
             <a th:href="@{/student-notification}" class="icon-btn"> <i class="bi bi-bell"></i> <span class="dot"></span>
-            </a> <a th:href="@{/student-profile}" class="profile-link"> <img src="/images/default.jpg" alt="Profile">
-                <span>Dishank</span>
+            </a> <a th:href="@{/student-profile}" class="profile-link"> <img th:src="${loggedStudent != null and loggedStudent.profileImage != null
+                ? loggedStudent.profileImage : '/images/default.jpg'}" alt="Profile">
+                <span th:text="${loggedStudent != null ? loggedStudent.fullname : 'Student'}">Student</span>
             </a>
         </div>
     </header>
@@ -595,7 +596,7 @@
             <div class="course-meta">
                 <span> <i class="bi bi-person"></i> <span
                         th:text="${course.teacher.firstname + ' ' + course.teacher.lastname}"></span>
-                </span> <span> <i class="bi bi-star-fill"></i> 4.8 Rating
+                </span> <span> <i class="bi bi-star-fill"></i> <span th:text="${avgRating != null and avgRating > 0 ? #numbers.formatDecimal(avgRating, 1, 1) + ' Rating' : 'No ratings yet'}">No ratings yet</span>
                 </span> <span> <i class="bi bi-currency-rupee"></i> <span th:text="${course.type.name()}"></span>
                 </span>
             </div>
@@ -728,7 +729,7 @@ ${!noLessons and lesson.lessonId == currentLesson.lessonId} ? 'active' :
                     </div>
                     <div class="notes-actions" th:if="${currentLesson.type.name() == 'NOTES'}">
 
-                        <a th:href="${currentLesson.contentUrl}" target="_blank" class="download-notes-btn">
+                        <a th:if="${currentLesson.contentUrl != null}" th:href="${currentLesson.contentUrl}" target="_blank" class="download-notes-btn">
                             <i class="bi bi-download"></i>
                             Download Notes
                         </a>
@@ -825,9 +826,9 @@ ${!noLessons and lesson.lessonId == currentLesson.lessonId} ? 'active' :
     <script>
         const sidebar = document.getElementById("sidebar");
         const toggle = document.getElementById("toggle");
-        const icon = toggle.querySelector("i");
+        const icon = toggle ? toggle.querySelector("i") : null;
 
-        toggle.addEventListener("click", () => {
+        if (toggle && sidebar) toggle.addEventListener("click", () => {
             if (window.innerWidth <= 768) {
                 sidebar.classList.toggle("mobile-show");
             } else {

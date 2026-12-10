@@ -289,7 +289,7 @@
         <a th:href="@{/student-internships}"><i class="bi bi-briefcase"></i><span>Internships</span></a>
         <a th:href="@{/student-search}" class="active"><i class="bi bi-search"></i><span>Search Users</span></a>
         <a th:href="@{/student-profile}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
-        <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        <a th:href="@{/student-logout}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
     <div class="overlay" id="overlay"></div>
@@ -331,7 +331,7 @@
             Search students to connect or teachers to view & chat
         </div>
         <div id="resultCount" style="margin-bottom:12px;color:#6b7280;">
-            Showing <b id="countNumber" th:text="${results != null ? #lists.size(results) : 0}">0</b> users
+            Showing <b id="countNumber" th:text="${results != null ? #lists.size(results) : 0}">0</b> <span class="countNoun" data-one="user" data-many="users" th:text="${(results != null ? #lists.size(results) : 0) == 1 ? 'user' : 'users'}">users</span>
         </div>
 
         <div id="resultsContainer">
@@ -440,6 +440,7 @@
 
         function updateCount(count) {
             countNumber.innerText = count;
+            document.querySelectorAll('.countNoun').forEach(n => n.textContent = count === 1 ? n.dataset.one : n.dataset.many);
         }
 
         function toggleEmpty(show) {

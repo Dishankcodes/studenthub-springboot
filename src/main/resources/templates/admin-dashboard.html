@@ -419,7 +419,7 @@
                                     <span style="width: 75%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    +12% growth • 45 new this week
+                                    <span th:text="${studentsLearning}">0</span> enrolled in a course
                                 </div>
                             </div>
                         </a>
@@ -440,7 +440,7 @@
                                     <span style="width: 60%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    5 pending approvals
+                                    <span th:text="${activeTeachers}">0</span> active
                                 </div>
                             </div>
                         </a>
@@ -461,7 +461,7 @@
                                     <span style="width: 68%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    32 Published • 22 Draft
+                                    <span th:text="${publishedCourses}">0</span> Published • <span th:text="${draftCourses}">0</span> Draft
                                 </div>
                             </div>
                         </a>
@@ -482,7 +482,7 @@
                                     <span style="width: 55%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    10 Active • 8 Closed
+                                    <span th:text="${internshipsWithTest}">0</span> with screening test
                                 </div>
                             </div>
                         </a>
@@ -503,7 +503,7 @@
                                     <span style="width: 80%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    +220 this month
+                                    <span th:text="${completedEnrollments}">0</span> completed
                                 </div>
                             </div>
                         </a>
@@ -524,7 +524,7 @@
                                     <span style="width: 65%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    120 Selected • 300 Pending
+                                    <span th:text="${selectedApplications}">0</span> Selected • <span th:text="${newApplications}">0</span> New
                                 </div>
                             </div>
                         </a>
@@ -545,7 +545,7 @@
                                     <span style="width: 72%"></span>
                                 </div>
                                 <div class="stat-footer">
-                                    Avg Rating <i class="bi bi-star-fill"></i> 4.6
+                                    Avg Rating <i class="bi bi-star-fill"></i> <span th:text="${#numbers.formatDecimal(avgCourseRating, 1, 1)}">0.0</span>
                                 </div>
                             </div>
                         </a>
@@ -557,7 +557,7 @@
                             <div class="stat-top">
                                 <div>
                                     <div class="stat-title">Revenue</div>
-                                    <div class="stat-value">₹1,24,000</div>
+                                    <div class="stat-value" th:text="|₹${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 0, 'POINT')}|">₹0</div>
                                 </div>
                                 <i class="bi bi-currency-rupee stat-icon-modern"></i>
                             </div>
@@ -565,7 +565,7 @@
                                 <span style="width: 85%"></span>
                             </div>
                             <div class="stat-footer">
-                                +18% growth this month
+                                From paid course enrollments
                             </div>
                         </div>
                     </div>
@@ -575,35 +575,33 @@
 
                     <div class="col-lg-3">
                         <div class="dashboard-card kpi-card">
-                            <p><i class="bi bi-activity me-2"></i>Active Users Currently</p>
-                            <h3>842</h3>
-                            <small class="text-success">total</small>
+                            <p><i class="bi bi-people me-2"></i>Registered Users</p>
+                            <h3 th:text="${totalUsers}">0</h3>
+                            <small>Students and teachers</small>
                         </div>
                     </div>
 
                     <div class="col-lg-3">
                         <div class="dashboard-card kpi-card">
                             <p><i class="bi bi-check2-circle me-2"></i>Course Completion Rate</p>
-                            <h3>68%</h3>
-                            <small>Average across all courses</small>
+                            <h3 th:text="${completionRate} + '%'">0%</h3>
+                            <small>Completed enrollments out of all enrollments</small>
                         </div>
-
                     </div>
 
                     <div class="col-lg-3">
                         <div class="dashboard-card kpi-card">
                             <p><i class="bi bi-briefcase me-2"></i>Internship Success Rate</p>
-                            <h3>42%</h3>
-                            <small> </small>
+                            <h3 th:text="${internshipSuccessRate} + '%'">0%</h3>
+                            <small>Applications that reached final selection</small>
                         </div>
-
                     </div>
 
                     <div class="col-lg-3">
                         <div class="dashboard-card kpi-card">
                             <p><i class="bi bi-award me-2"></i>Certificates Issued</p>
-                            <h3>320</h3>
-                            <small>Total generated</small>
+                            <h3 th:text="${certificatesIssued}">0</h3>
+                            <small>Course and internship certificates</small>
                         </div>
                     </div>
 
@@ -613,13 +611,14 @@
 
                     <div class="col-lg-6">
                         <div class="dashboard-card">
-                            <div th:each="course : ${topCourses}">
-                                <p>
-                                    <span th:text="${course.title}">Course Name</span>
+                            <h5><i class="bi bi-star-fill me-2 text-warning"></i>Top Courses</h5>
+                            <div class="mt-3">
+                                <p th:each="row : ${topCourses}">
+                                    <span th:text="${row[0]}">Course</span>
                                     <span class="float-end"
-                                        th:text="${#lists.size(course.enrollments)} + ' enrollments'">
-                                    </span>
+                                        th:text="${row[1]} + (${row[1]} == 1 ? ' enrollment' : ' enrollments')">0</span>
                                 </p>
+                                <p class="text-muted" th:if="${#lists.isEmpty(topCourses)}">No enrollments yet.</p>
                             </div>
                         </div>
                     </div>
@@ -627,17 +626,20 @@
                     <div class="col-lg-6">
                         <div class="dashboard-card">
                             <h5><i class="bi bi-briefcase me-2 text-info"></i>Top Internships</h5>
-
                             <div class="mt-3">
-                                <p>🚀 Backend Intern <span class="float-end">320 applicants</span></p>
-                                <p>🚀 AI Intern <span class="float-end">280 applicants</span></p>
-                                <p>🚀 Web Dev Intern <span class="float-end">240 applicants</span></p>
+                                <p th:each="row : ${topInternships}">
+                                    <span th:text="${row[0]}">Internship</span>
+                                    <span class="float-end"
+                                        th:text="${row[1]} + (${row[1]} == 1 ? ' applicant' : ' applicants')">0</span>
+                                </p>
+                                <p class="text-muted" th:if="${#lists.isEmpty(topInternships)}">No applications yet.</p>
                             </div>
                         </div>
                     </div>
 
                 </div>
-                <div class="row mt-5 g-4">
+
+                <div class="row mt-4 g-4">
 
                     <div class="col-lg-6">
                         <div class="card dashboard-card">
@@ -646,13 +648,16 @@
                             </div>
                             <div class="card-body">
                                 <ul class="activity-list">
-                                    <li>Dishank enrolled in Spring Boot</li>
-                                    <li>Nivya enrolled in Python Basics</li>
-                                    <li>New user joined platform</li>
+                                    <li th:each="e : ${recentEnrollments}">
+                                        <span th:text="${e.student.fullname}">Student</span> enrolled in
+                                        <span th:text="${e.course.title}">Course</span>
+                                    </li>
+                                    <li class="text-muted" th:if="${#lists.isEmpty(recentEnrollments)}">No enrollments yet.</li>
                                 </ul>
                             </div>
                         </div>
                     </div>
+
                     <div class="col-lg-6">
                         <div class="card dashboard-card">
                             <div class="card-header">
@@ -660,61 +665,49 @@
                             </div>
                             <div class="card-body">
                                 <ul class="activity-list">
-                                    <li>3 students applied for Backend Intern</li>
-                                    <li>2 students selected</li>
-                                    <li>1 test submitted</li>
+                                    <li><span th:text="${appliedCount}">0</span> new applications awaiting review</li>
+                                    <li><span th:text="${testSubmittedCount}">0</span> screening tests submitted</li>
+                                    <li><span th:text="${selectedCount}">0</span> students selected</li>
                                 </ul>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-lg-6">
-                        <div class="card dashboard-card">
-                            <div class="card-header">
-                                <h5><i class="bi bi-star-fill"></i> Top Courses</h5>
-                            </div>
-                            <div class="card-body">
-                                <p>🔥 Spring Boot - 1200 enrollments</p>
-                                <p>🔥 Python Basics - 980 enrollments</p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
+
                 <div class="row mt-4">
                     <div class="col-lg-12">
                         <div class="dashboard-card announcement-card">
                             <h5><i class="bi bi-bell me-2 text-primary"></i> Latest Announcement</h5>
-
-                            <div class="mt-3">
-                                <h6>Platform Update</h6>
-                                <p>New features coming soon including AI-based recommendations.</p>
-                                <small class="text-muted">Posted 2 days ago</small>
+                            <div class="mt-3" th:if="${latestAnnouncement != null}">
+                                <h6 th:text="${latestAnnouncement.title}">Title</h6>
+                                <p th:text="${latestAnnouncement.message}">Message</p>
+                                <small class="text-muted"
+                                    th:text="'Posted ' + ${#temporals.format(latestAnnouncement.createdAt, 'dd MMM yyyy, hh:mm a')}">Posted</small>
+                            </div>
+                            <div class="mt-3" th:if="${latestAnnouncement == null}">
+                                <p class="text-muted mb-2">No announcements yet.</p>
+                                <a th:href="@{/admin-announcement}">Create one</a>
                             </div>
                         </div>
                     </div>
                 </div>
+
                 <div class="row mt-4">
                     <div class="col-lg-12">
                         <div class="dashboard-card">
                             <h5>Recent Applications</h5>
-
                             <table class="mini-table mt-3">
-                                <tr>
-                                    <td>Dishank Prajapati</td>
-                                    <td>Backend Internship</td>
-                                    <td><span class="badge bg-success">Selected</span></td>
+                                <tr th:each="a : ${recentApplications}">
+                                    <td th:text="${a.student != null ? a.student.fullname : a.fullName}">Student</td>
+                                    <td th:text="${a.internship.title}">Internship</td>
+                                    <td><span class="badge"
+                                            th:classappend="${a.status != null and (a.status.name() == 'SELECTED' or a.status.name() == 'COMPLETED' or a.status.name() == 'PASSED') ? 'bg-success'
+                                                : (a.status != null and (a.status.name() == 'REJECTED' or a.status.name() == 'FAILED') ? 'bg-danger' : 'bg-warning')}"
+                                            th:text="${a.status != null ? #strings.capitalize(#strings.toLowerCase(#strings.replace(a.status.name(), '_', ' '))) : 'Applied'}">Applied</span></td>
                                 </tr>
-
-                                <tr>
-                                    <td>Nivya Maniyar</td>
-                                    <td>Python Internship</td>
-                                    <td><span class="badge bg-warning">Pending</span></td>
-                                </tr>
-
-                                <tr>
-                                    <td>Rahul Shah</td>
-                                    <td>Frontend Internship</td>
-                                    <td><span class="badge bg-danger">Rejected</span></td>
+                                <tr th:if="${#lists.isEmpty(recentApplications)}">
+                                    <td class="text-muted">No applications yet.</td>
                                 </tr>
                             </table>
                         </div>

@@ -212,7 +212,7 @@ public class AdminSelectionController {
 		cert.setInternship(app.getInternship());
 		cert.setTemplate(template);
 		cert.setIssuedAt(LocalDate.now());
-		cert.setCertificateNumber("INT-" + System.currentTimeMillis());
+		cert.setCertificateNumber(com.example.demo.util.CertificateNumber.generate("INT"));
 		cert.setPdfPath(generateInternshipPdf(app.getStudent(), app.getInternship(), template));
 
 		internshipCertRepo.save(cert);

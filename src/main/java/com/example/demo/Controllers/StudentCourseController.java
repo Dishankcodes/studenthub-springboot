@@ -197,6 +197,7 @@ public class StudentCourseController {
 		model.addAttribute("course", course);
 		model.addAttribute("previewLesson", previewLesson);
 		model.addAttribute("enrolled", enrolled);
+		model.addAttribute("studentCount", enrollmentRepo.countByCourseCourseId(courseId));
 		model.addAttribute("courseCompleted", courseCompleted);
 
 		return "student-course-details";
@@ -343,6 +344,8 @@ public class StudentCourseController {
 			model.addAttribute("certificateError", "🎓 Certificate is currently not available. Please check later.");
 		}
 		model.addAttribute("course", course);
+		model.addAttribute("avgRating", feedbackRepo.findByCourseCourseId(courseId).stream()
+				.mapToInt(CourseFeedback::getRating).average().orElse(0.0));
 		model.addAttribute("currentLesson", currentLesson);
 		model.addAttribute("noLessons", false);
 		model.addAttribute("progressPercent", progressPercent);

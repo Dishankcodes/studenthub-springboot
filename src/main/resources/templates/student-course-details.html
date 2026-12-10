@@ -403,7 +403,7 @@
         <a th:href="@{/student-chat}"><i class="bi bi-chat"></i><span>Doubts Chat</span></a>
         <a th:href="@{/student-internships}"><i class="bi bi-briefcase"></i><span>Internships</span></a>
         <a th:href="@{/student-profile}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
-        <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        <a th:href="@{/student-logout}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
     <div class="overlay" id="overlay"></div>
@@ -453,7 +453,7 @@
 
                     <p>
                         ⭐ <span th:text="${#numbers.formatDecimal(avgRating,1,1)}">0.0</span>
-                        • <span th:text="${feedbacks.size()}">0</span> reviews • 1,200 students • By
+                        • <span th:text="${feedbacks.size()}">0</span> reviews • <span th:text="${studentCount} + (${studentCount} == 1 ? ' student' : ' students')">0 students</span> • By
                         <a class="instructor-link" th:href="@{/student-teacher-view(id=${course.teacher.teacherId})}"
                             th:text="${course.teacher.firstname + ' ' + course.teacher.lastname}">
                         </a>

@@ -25,6 +25,7 @@ import com.example.demo.enums.CourseStatus;
 import com.example.demo.enums.TeacherStatus;
 import com.example.demo.repository.CourseModuleRepository;
 import com.example.demo.repository.CourseRepository;
+import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.LessonProgressRepository;
 import com.example.demo.repository.TeacherRepository;
 
@@ -45,6 +46,9 @@ public class TeacherCourseController {
 
 	@Autowired
 	private FileStorageService fileStorage;
+
+	@Autowired
+	private EnrollmentRepository enrollmentRepo;
 
 	private static Integer sessionTeacherId(HttpSession session) {
 		return (Integer) session.getAttribute("teacherId");
@@ -81,7 +85,13 @@ public class TeacherCourseController {
 		List<Course> courses = courseRepo.findByTeacherTeacherIdAndStatusNot(teacher.getTeacherId(),
 				CourseStatus.DELETED);
 
+		Map<Integer, Long> enrollmentCounts = new HashMap<>();
+		for (Object[] row : enrollmentRepo.countEnrollmentsPerCourseByTeacher(teacher.getTeacherId())) {
+			enrollmentCounts.put((Integer) row[0], (Long) row[1]);
+		}
+
 		model.addAttribute("courses", courses);
+		model.addAttribute("enrollmentCounts", enrollmentCounts);
 		model.addAttribute("teacher", teacher);
 
 		return "teacher-courses";

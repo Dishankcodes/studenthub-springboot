@@ -481,7 +481,7 @@
         <a th:href="@{/student-internships}"><i class="bi bi-briefcase"></i><span>Internships</span></a>
         <a th:href="@{/student-search}"><i class="bi bi-search"></i><span>Search Users</span></a>
         <a th:href="@{/student-profile}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
-        <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        <a th:href="@{/student-logout}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
     <div class="overlay" id="overlay"></div>
@@ -528,7 +528,7 @@
 
         </div>
         <div style="margin:10px 0;color:#6b7280;">
-            Showing <b id="countNumber">0</b> notes
+            Showing <b id="countNumber">0</b> <span class="countNoun" data-one="note" data-many="notes">notes</span>
         </div>
         <div th:if="${#lists.isEmpty(notes) and !hasAnyNotes}" class="empty-state">
 
@@ -729,6 +729,8 @@
                 });
 
                 countNumber.innerText = visible;
+
+                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visible === 1 ? n.dataset.one : n.dataset.many);
 
                 if (visible === 0) {
                     emptyState.style.display = "block";

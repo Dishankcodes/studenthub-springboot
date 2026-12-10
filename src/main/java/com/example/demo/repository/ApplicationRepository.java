@@ -21,4 +21,17 @@ public interface ApplicationRepository extends JpaRepository<InternshipApplicati
 	List<InternshipApplication> findByInternship_IdAndStatusIn(Integer internshipId, List<ApplicationStatus> statuses);
 
 	void deleteByStudent_Studid(Integer studentId);
+
+	List<InternshipApplication> findTop5ByOrderByIdDesc();
+
+	@org.springframework.data.jpa.repository.Query("""
+			SELECT a.internship.title, COUNT(a)
+			FROM InternshipApplication a
+			GROUP BY a.internship.id, a.internship.title
+			ORDER BY COUNT(a) DESC
+			""")
+	List<Object[]> countApplicationsPerInternship(org.springframework.data.domain.Pageable pageable);
+
+	@org.springframework.data.jpa.repository.Query("SELECT a.status, COUNT(a) FROM InternshipApplication a GROUP BY a.status")
+	List<Object[]> countGroupedByStatus();
 }

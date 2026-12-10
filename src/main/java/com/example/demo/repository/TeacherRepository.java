@@ -1,5 +1,6 @@
 package com.example.demo.repository;
 
+import com.example.demo.enums.TeacherStatus;
 import java.util.Collection;
 import java.util.List;
 
@@ -22,4 +23,5 @@ public interface TeacherRepository extends JpaRepository<Teacher, Integer> {
 	@Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.profile WHERE t.teacherId IN :ids")
 	List<Teacher> findAllWithProfileByIdIn(Collection<Integer> ids);
 
+	long countByStatus(TeacherStatus status);
 }

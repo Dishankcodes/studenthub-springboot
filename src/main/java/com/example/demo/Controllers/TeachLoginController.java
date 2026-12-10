@@ -66,7 +66,7 @@ public class TeachLoginController {
 		teacher.setStatus(TeacherStatus.ACTIVE);
 
 		teacherRepo.save(teacher);
-		return "redirect:/teacher-auth";
+		return "redirect:/teacher-auth?registered";
 	}
 
 	/** Old email-only "login" (no password, no OTP). Teachers now log in via OTP only. */

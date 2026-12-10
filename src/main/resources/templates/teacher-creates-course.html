@@ -554,8 +554,8 @@
                     <input type="hidden" name="courseId" th:value="${course.courseId}">
                     <div class="card publish-card" th:if="${!#lists.isEmpty(course.modules)}">
                         <h3>Publish</h3>
-                        <p>Your course will be reviewed before publishing. You can
-                            save it as a draft anytime.</p>
+                        <p>Publishing makes your course visible to students right away. Admins can
+                            block it if it breaks platform rules. You can move it back to draft anytime.</p>
                         <button type="submit" name="action" value="publish" class="btn btn-warning">Publish
                             Course</button>
                     </div>

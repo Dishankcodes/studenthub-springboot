@@ -2,11 +2,13 @@ package com.example.demo.Controllers;
 
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -27,9 +29,11 @@ import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
 import com.example.demo.entity.TeacherNotes;
 import com.example.demo.entity.TeacherProfile;
+import com.example.demo.enums.ApplicationStatus;
 import com.example.demo.enums.CourseStatus;
 import com.example.demo.enums.TeacherStatus;
 import com.example.demo.enums.UserType;
+import com.example.demo.repository.AnnouncementRepository;
 import com.example.demo.repository.ApplicationRepository;
 import com.example.demo.repository.ChatMessageRepository;
 import com.example.demo.repository.ChatRoomRepository;
@@ -104,6 +108,9 @@ public class AdminController {
 	@Autowired
 	private TeacherNotesRepository notesRepo;
 
+	@Autowired
+	private AnnouncementRepository announcementRepo;
+
 	@GetMapping("/admin-dashboard")
 	public String admin_dashboard(HttpSession session, Model model) {
 
@@ -116,11 +123,32 @@ public class AdminController {
 		// ===== COUNTS =====
 		long totalStudents = studentRepo.count();
 		long totalTeachers = teacherRepo.count();
-		long totalCourses = courseRepo.count();
 		long totalInternships = internshipRepo.count();
 		long totalEnrollments = enrollmentRepo.count();
-		long totalApplications = applicationRepo.count();
 		long totalFeedback = feedbackRepo.count();
+
+		// one GROUP BY query each instead of a count per status
+		Map<CourseStatus, Long> courseCounts = new EnumMap<>(CourseStatus.class);
+		long totalCourses = 0;
+		for (Object[] row : courseRepo.countGroupedByStatus()) {
+			long n = (Long) row[1];
+			totalCourses += n;
+			if (row[0] != null) {
+				courseCounts.put((CourseStatus) row[0], n);
+			}
+		}
+		Map<ApplicationStatus, Long> appCounts = new EnumMap<>(ApplicationStatus.class);
+		long totalApplications = 0;
+		for (Object[] row : applicationRepo.countGroupedByStatus()) {
+			long n = (Long) row[1];
+			totalApplications += n;
+			if (row[0] != null) {
+				appCounts.put((ApplicationStatus) row[0], n);
+			}
+		}
+		long selected = appCounts.getOrDefault(ApplicationStatus.SELECTED, 0L)
+				+ appCounts.getOrDefault(ApplicationStatus.COMPLETED, 0L);
+		long completed = enrollmentRepo.countByCompletedAtIsNotNull();
 
 		// ===== SEND =====
 		model.addAttribute("username", username);
@@ -131,6 +159,37 @@ public class AdminController {
 		model.addAttribute("totalEnrollments", totalEnrollments);
 		model.addAttribute("totalApplications", totalApplications);
 		model.addAttribute("totalFeedback", totalFeedback);
+
+		// ===== CARD FOOTERS (real figures, no placeholders) =====
+		model.addAttribute("studentsLearning", enrollmentRepo.countDistinctAllStudents());
+		model.addAttribute("activeTeachers", teacherRepo.countByStatus(TeacherStatus.ACTIVE));
+		model.addAttribute("publishedCourses", courseCounts.getOrDefault(CourseStatus.PUBLISHED, 0L));
+		model.addAttribute("draftCourses", courseCounts.getOrDefault(CourseStatus.DRAFT, 0L));
+		model.addAttribute("internshipsWithTest", internshipRepo.countByHasTestTrue());
+		model.addAttribute("completedEnrollments", completed);
+		model.addAttribute("selectedApplications", appCounts.getOrDefault(ApplicationStatus.SELECTED, 0L));
+		model.addAttribute("newApplications", appCounts.getOrDefault(ApplicationStatus.APPLIED, 0L));
+		model.addAttribute("avgCourseRating", feedbackRepo.averageRatingAll());
+		model.addAttribute("totalRevenue", enrollmentRepo.totalPaidRevenue());
+
+		// ===== KPIs =====
+		model.addAttribute("totalUsers", totalStudents + totalTeachers);
+		model.addAttribute("completionRate", totalEnrollments == 0 ? 0 : Math.round(completed * 100.0 / totalEnrollments));
+		model.addAttribute("internshipSuccessRate",
+				totalApplications == 0 ? 0 : Math.round(selected * 100.0 / totalApplications));
+		model.addAttribute("certificatesIssued", certificateRepo.count() + internshipCertRepo.count());
+
+		// ===== ACTIVITY LISTS =====
+		PageRequest top5 = PageRequest.of(0, 5);
+		model.addAttribute("topCourses", enrollmentRepo.countEnrollmentsPerCourse(top5));
+		model.addAttribute("topInternships", applicationRepo.countApplicationsPerInternship(top5));
+		model.addAttribute("recentEnrollments", enrollmentRepo.findTop5ByOrderByEnrolledAtDesc());
+		model.addAttribute("recentApplications", applicationRepo.findTop5ByOrderByIdDesc());
+		model.addAttribute("appliedCount", appCounts.getOrDefault(ApplicationStatus.APPLIED, 0L));
+		model.addAttribute("testSubmittedCount", appCounts.getOrDefault(ApplicationStatus.TEST_SUBMITTED, 0L));
+		model.addAttribute("selectedCount", selected);
+		model.addAttribute("latestAnnouncement",
+				announcementRepo.findByActiveTrueOrderByPinnedDescCreatedAtDesc().stream().findFirst().orElse(null));
 
 		return "admin-dashboard";
 	}

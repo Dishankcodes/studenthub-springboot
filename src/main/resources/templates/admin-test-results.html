@@ -408,6 +408,12 @@
             border-color: rgba(129, 140, 248, 0.32);
         }
 
+        .st-pending {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+
         .st-rejected,
         .st-failed {
             color: var(--ip-danger);
@@ -878,8 +884,12 @@
                                     </td>
 
                                     <td>
-                                        <span th:if="${a.passed}" class="ip-status st-passed">Passed</span>
-                                        <span th:if="${!a.passed}" class="ip-status st-failed">Failed</span>
+                                        <span th:if="${pendingAppIds.contains(a.applicationId)}"
+                                            class="ip-status st-pending">Awaiting review</span>
+                                        <th:block th:unless="${pendingAppIds.contains(a.applicationId)}">
+                                            <span th:if="${a.passed}" class="ip-status st-passed">Passed</span>
+                                            <span th:if="${!a.passed}" class="ip-status st-failed">Failed</span>
+                                        </th:block>
                                     </td>
 
                                     <td>
@@ -901,7 +911,7 @@
                                             </form>
 
                                             <form th:action="@{/admin/allow-reattempt}" method="post"
-                                                th:if="${!a.passed}"
+                                                th:if="${!a.passed and !pendingAppIds.contains(a.applicationId)}"
                                                 th:attr="data-confirm='Let ' + ${a.student.fullname} + ' take the screening test again?'"
                                                 onsubmit="return confirm(this.getAttribute('data-confirm'));">
                                                 <input type="hidden" name="studentId" th:value="${a.student.studid}">

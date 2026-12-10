@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.example.demo.Service.PasswordService;
 import com.example.demo.entity.Student;
 import com.example.demo.repository.StudentRepository;
+import com.example.demo.security.LoginRateLimiter;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -22,10 +23,12 @@ public class StudentLogin {
 
 	private final StudentRepository repo;
 	private final PasswordService passwordService;
+	private final LoginRateLimiter rateLimiter;
 
-	public StudentLogin(StudentRepository repo, PasswordService passwordService) {
+	public StudentLogin(StudentRepository repo, PasswordService passwordService, LoginRateLimiter rateLimiter) {
 		this.repo = repo;
 		this.passwordService = passwordService;
+		this.rateLimiter = rateLimiter;
 	}
 
 	@GetMapping("/student-login")
@@ -75,16 +78,28 @@ public class StudentLogin {
 	@PostMapping("/student-dashboard")
 	public String loginStudent(@RequestParam String email, @RequestParam String password, Model model,
 			HttpServletRequest request) {
+
+		String rlKey = rateLimiter.clientKey(request);
+		long wait = rateLimiter.blockedForSeconds(rlKey);
+		if (wait > 0) {
+			model.addAttribute("loginError", LoginRateLimiter.waitMessage(wait));
+			model.addAttribute("student", new Student());
+			return "student-login";
+		}
+
 		Optional<Student> opt = repo.findByEmail(email.trim().toLowerCase());
 		if (opt.isEmpty()) {
 			opt = repo.findByEmail(email.trim()); // accounts created before emails were lower-cased
 		}
 
 		if (opt.isEmpty() || !passwordService.matches(password, opt.get().getPassword())) {
+			rateLimiter.recordFailure(rlKey);
 			model.addAttribute("loginError", "Invalid email or password");
 			model.addAttribute("student", new Student());
 			return "student-login";
 		}
+
+		rateLimiter.reset(rlKey);
 
 		Student student = opt.get();
 		if (passwordService.needsUpgrade(student.getPassword())) {

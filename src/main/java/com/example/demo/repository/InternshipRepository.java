@@ -6,4 +6,5 @@ import com.example.demo.entity.Internships;
 
 public interface InternshipRepository extends JpaRepository<Internships, Integer> {
 
+	long countByHasTestTrue();
 }

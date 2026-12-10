@@ -41,4 +41,7 @@ public interface CourseFeedbackRepository extends JpaRepository<CourseFeedback, 
 			    WHERE f.student.studid = :studentId
 			""")
 	List<Integer> findReviewedCourseIds(Integer studentId);
+
+	@Query("SELECT COALESCE(AVG(f.rating), 0) FROM CourseFeedback f")
+	Double averageRatingAll();
 }
