@@ -568,7 +568,7 @@
     <!-- ===== TOPBAR ===== -->
     <header class="course-topbar">
         <div class="topbar-left">
-            <a th:href="@{/student-course}" class="home-link"> <i class="bi bi-arrow-left"></i> <span>Home</span>
+            <a th:href="@{/student-course}" class="home-link" aria-label="Home"> <i class="bi bi-arrow-left"></i> <span>Home</span>
             </a> <span class="divider"></span> <span class="course-name" th:text="${course.title}">Course Title</span>
         </div>
 
@@ -659,7 +659,7 @@ ${!noLessons and lesson.lessonId == currentLesson.lessonId} ? 'active' :
 
                     <div class="lesson certificate-lesson">
                         <a th:href="@{/student/certificate/{courseId}(courseId=${course.courseId})}"
-                            style="text-decoration:none;color:inherit;display:flex;gap:10px;align-items:center;width:100%;">
+                            style="text-decoration:none;color:inherit;display:flex;gap:10px;align-items:center;width:100%;" aria-label="Download Certificate">
                             <i class="bi bi-award-fill"></i>
                             <span>Download Certificate</span>
                         </a>
