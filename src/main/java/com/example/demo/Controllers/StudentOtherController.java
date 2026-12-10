@@ -12,16 +12,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.demo.Service.FileStorageService;
-import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.InternshipCertificate;
 import com.example.demo.entity.Internships;
 import com.example.demo.enums.ApplicationStatus;
-import com.example.demo.enums.ConnectionStatus;
-import com.example.demo.enums.UserType;
 import com.example.demo.repository.ApplicationRepository;
-import com.example.demo.repository.ChatUserRepository;
-import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.InternshipCertificateRepository;
 import com.example.demo.repository.InternshipRepository;
 

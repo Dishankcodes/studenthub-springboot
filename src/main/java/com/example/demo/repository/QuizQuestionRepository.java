@@ -2,7 +2,6 @@ package com.example.demo.repository;
 
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.demo.entity.Quiz;

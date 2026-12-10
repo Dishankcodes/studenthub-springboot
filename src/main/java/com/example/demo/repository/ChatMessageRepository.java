@@ -8,7 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 
 import com.example.demo.entity.ChatMessage;
 
-import jakarta.mail.Message;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Integer> {
 
