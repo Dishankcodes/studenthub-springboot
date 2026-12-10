@@ -36,7 +36,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 	private static final List<String> PUBLIC_EXACT = List.of("/", "/index", "/about", "/blog", "/career", "/courses",
 			"/error", "/favicon.ico", "/admin-login", "/student-login", "/teacher-auth", "/teacher-register",
 			"/teacher-otp", "/teacher-send-otp", "/teacher-verify-otp", "/teacher-resend-otp", "/logout",
-			"/admin-logout", "/student-logout",
+			"/admin-logout", "/student-logout", "/student-forgot-password", "/student-reset-password",
 			// static info / landing pages (IndexController)
 			"/student-privacy", "/teacher-homepage", "/teacher_about", "/teacher-privacy", "/admin-homepage",
 			"/admin_about",
