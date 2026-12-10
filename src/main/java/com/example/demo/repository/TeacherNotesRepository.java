@@ -15,8 +15,6 @@ import jakarta.transaction.Transactional;
 
 public interface TeacherNotesRepository extends JpaRepository<TeacherNotes, Integer> {
 
-	List<TeacherNotes> findByApprovedTrueOrderByUploadedAtDesc();
-
 	List<TeacherNotes> findByTeacherTeacherId(Integer teacherId);
 
 	@Query("""
@@ -28,13 +26,6 @@ public interface TeacherNotesRepository extends JpaRepository<TeacherNotes, Inte
 			    ORDER BY n.uploadedAt DESC
 			""")
 	List<TeacherNotes> search(@Param("category") Integer category, @Param("q") String q);
-
-	@Query("""
-			SELECT n FROM TeacherNotes n
-			WHERE n.status = 'PENDING'
-			AND n.uploadedAt <= :time
-			""")
-	List<TeacherNotes> findPendingBefore(LocalDateTime time);
 
 	List<TeacherNotes> findByStatus(NoteStatus status);
 

@@ -12,11 +12,8 @@ import com.example.demo.entity.ChatMessage;
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Integer> {
 
     List<ChatMessage> findByChatRoomIdOrderByTimestampAsc(Integer chatRoomId);
-    long countByChatRoomIdAndSeenFalseAndSenderIdNot(Integer chatRoomId, Integer myId);
 	
 	
-	ChatMessage findTop1ByChatRoomIdOrderByTimestampDesc(Integer chatRoomId);
-
 	/** [roomId, unreadCount] for each of the given rooms that has unread messages not sent by me. */
 	@Query("""
         SELECT m.chatRoom.id, COUNT(m)

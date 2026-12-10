@@ -14,8 +14,6 @@ public interface TeacherRepository extends JpaRepository<Teacher, Integer> {
 
 	boolean existsByPhoneno(String phoneno);
 
-	Teacher findByPhoneno(String phoneno);
-
 	Teacher findByemail(String email);
 
 	List<Teacher> findByFirstnameContainingIgnoreCaseOrLastnameContainingIgnoreCase(String keyword, String keyword2);

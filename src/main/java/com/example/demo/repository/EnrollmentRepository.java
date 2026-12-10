@@ -57,8 +57,6 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Integer>
 			""")
 	List<Integer> findCompletedCourses(Integer studentId);
 
-	boolean existsByStudentStudid(Integer refId);
-
 	boolean existsByStudentStudidAndCourseTeacherTeacherId(Integer studentId, Integer refId);
 	@Query("SELECT COUNT(DISTINCT e.student.studid) FROM Enrollment e")
 	long countDistinctAllStudents();

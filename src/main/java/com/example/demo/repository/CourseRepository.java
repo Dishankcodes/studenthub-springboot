@@ -71,12 +71,6 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			""")
 	Course findPublishedCourseForStudent(@Param("courseId") Integer courseId, @Param("status") CourseStatus status);
 
-	long countByTeacherTeacherId(Integer teacherId);
-
-	long countByTeacherTeacherIdAndPriceIsNull(Integer teacherId);
-
-	long countByTeacherTeacherIdAndPriceGreaterThan(Integer teacherId, Double price);
-
 	@Query("""
 			SELECT c.title,
 			       COUNT(DISTINCT e),
@@ -109,8 +103,6 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			ORDER BY COUNT(e) DESC
 			""")
 	List<Course> findPopularCourses();
-	// ===== PLATFORM COUNTS =====
-	long countByStatus(CourseStatus status);
 
 	long countByPriceLessThanEqualAndStatus(double price, CourseStatus status);
 
@@ -118,8 +110,6 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 
 	// ===== TEACHER COUNTS =====
 
-
-	long countByTeacherTeacherIdAndStatus(Integer teacherId, CourseStatus status);
 
 	long countByTeacherTeacherIdAndPriceLessThanEqualAndStatus(
 	        Integer teacherId, double price, CourseStatus status);

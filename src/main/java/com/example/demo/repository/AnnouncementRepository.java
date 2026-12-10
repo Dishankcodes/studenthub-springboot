@@ -8,33 +8,22 @@ import org.springframework.data.repository.query.Param;
 
 import com.example.demo.entity.Announcement;
 import com.example.demo.enums.AnnouncementAudience;
-import com.example.demo.enums.AnnouncementType;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Integer> {
 
    
-    List<Announcement> findByActiveTrueOrderByCreatedAtDesc();
-
-    List<Announcement> findTop5ByActiveTrueOrderByCreatedAtDesc();
-
     List<Announcement> findByActiveTrueOrderByPinnedDescCreatedAtDesc();
 
 
    
-    List<Announcement> findByTypeInAndActiveTrueOrderByCreatedAtDesc(List<AnnouncementType> types);
-
 
    
-    List<Announcement> findByCourseCourseIdAndActiveTrueOrderByCreatedAtDesc(Integer courseId);
-
 
    
     List<Announcement> findByTeacherTeacherIdAndActiveTrueOrderByCreatedAtDesc(Integer teacherId);
 
 
    
-    List<Announcement> findByTeacherIsNullAndActiveTrueOrderByCreatedAtDesc();
-
     // Admin announcements filtered by audience ✅ FIXED
     List<Announcement> findByTeacherIsNullAndActiveTrueAndAudienceInOrderByCreatedAtDesc(
             List<AnnouncementAudience> audiences
@@ -75,14 +64,6 @@ public interface AnnouncementRepository extends JpaRepository<Announcement, Inte
 
 
    
-    @Query("""
-        SELECT a FROM Announcement a
-        WHERE a.active = true
-        AND a.audience IN :audiences
-        ORDER BY a.createdAt DESC
-    """)
-    List<Announcement> findByAudienceList(@Param("audiences") List<AnnouncementAudience> audiences);
-
     
     @Query("""
     	    SELECT a FROM Announcement a
