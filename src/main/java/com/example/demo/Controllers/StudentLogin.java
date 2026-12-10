@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.example.demo.Service.EmailVerificationService;
 import com.example.demo.Service.PasswordService;
 import com.example.demo.entity.Student;
 import com.example.demo.repository.StudentRepository;
@@ -24,11 +25,14 @@ public class StudentLogin {
 	private final StudentRepository repo;
 	private final PasswordService passwordService;
 	private final LoginRateLimiter rateLimiter;
+	private final EmailVerificationService verification;
 
-	public StudentLogin(StudentRepository repo, PasswordService passwordService, LoginRateLimiter rateLimiter) {
+	public StudentLogin(StudentRepository repo, PasswordService passwordService, LoginRateLimiter rateLimiter,
+			EmailVerificationService verification) {
 		this.repo = repo;
 		this.passwordService = passwordService;
 		this.rateLimiter = rateLimiter;
+		this.verification = verification;
 	}
 
 	@GetMapping("/student-login")
@@ -43,7 +47,7 @@ public class StudentLogin {
 	}
 
 	@PostMapping("/student-login")
-	public String registerStudent(@ModelAttribute("student") Student form, Model model) {
+	public String registerStudent(@ModelAttribute("student") Student form, Model model, HttpSession session) {
 
 		String email = form.getEmail() == null ? "" : form.getEmail().trim().toLowerCase();
 
@@ -70,8 +74,17 @@ public class StudentLogin {
 		student.setPassword(passwordService.hash(form.getPassword()));
 		student.setJoinedOn(LocalDate.now());
 
+		if (!verification.isEnabled()) {
+			student.setEmailVerified(true);
+			repo.save(student);
+			return "redirect:/student-login?success";
+		}
+
+		student.setEmailVerified(false);
 		repo.save(student);
-		return "redirect:/student-login?success";
+		verification.sendCode(student);
+		session.setAttribute(StudentEmailVerificationController.SESSION_EMAIL, student.getEmail());
+		return "redirect:/student-verify-email";
 	}
 
 	// ================== LOGIN ==================
@@ -105,6 +118,14 @@ public class StudentLogin {
 		if (passwordService.needsUpgrade(student.getPassword())) {
 			student.setPassword(passwordService.hash(password));
 			repo.save(student);
+		}
+
+		// Right password, but the sign-up email was never confirmed: send a code first.
+		if (verification.isEnabled() && !student.isEmailConfirmed()) {
+			verification.sendCode(student); // quietly skipped if this address hit the send limit
+			request.getSession(true).setAttribute(StudentEmailVerificationController.SESSION_EMAIL,
+					student.getEmail());
+			return "redirect:/student-verify-email?pending";
 		}
 
 		HttpSession session = request.getSession(true);

@@ -78,6 +78,8 @@
                     </p>
                     <p th:if="${param.success}" style="color:green; margin-bottom:10px;">
                         Account created. Please sign in.</p>
+                    <p th:if="${param.verified}" style="color:green; margin-bottom:10px;">
+                        Email confirmed. You can sign in now.</p>
                     <p th:if="${param.reset}" style="color:green; margin-bottom:10px;">
                         Password changed. Sign in with your new password.</p>
 

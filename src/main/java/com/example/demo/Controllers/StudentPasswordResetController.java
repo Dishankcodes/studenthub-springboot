@@ -149,6 +149,9 @@ public class StudentPasswordResetController {
 
 		Student student = studentOpt.get();
 		student.setPassword(passwordService.hash(password));
+		if (!student.isEmailConfirmed()) {
+			student.setEmailVerified(true); // the reset code reached the inbox, so the address is real
+		}
 		studentRepo.save(student);
 		resetRepo.deleteAllForEmail(stored.getEmail());
 		session.removeAttribute(SESSION_EMAIL);
