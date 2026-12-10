@@ -1,16 +1,17 @@
 package com.example.demo.Controllers;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
-import com.example.demo.entity.Course;
-import com.example.demo.entity.InstructorFeedback;
 import com.example.demo.entity.Teacher;
+import com.example.demo.enums.CourseStatus;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.InstructorFeedbackRepository;
@@ -32,73 +33,103 @@ public class TeacherDashboardController {
 
 	@Autowired
 	private InstructorFeedbackRepository instructorFeedbackRepo;
-
+	
 	@GetMapping("/teacher-dashboard")
 	public String teacherDashboard(Model model, HttpSession session) {
 
-		Integer teacherId = (Integer) session.getAttribute("teacherId");
+	    Integer teacherId = (Integer) session.getAttribute("teacherId");
+	    if (teacherId == null) return "redirect:/teacher-auth";
 
-		Teacher teacher = teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
-		if (teacher == null) {
-			session.invalidate();
-			return "redirect:/teacher-auth";
-		}
+	    Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+	    if (teacher == null) {
+	        session.invalidate();
+	        return "redirect:/teacher-auth";
+	    }
 
-		model.addAttribute("teacher", teacher);
+	    model.addAttribute("teacher", teacher);
 
-		long freeCourses = courseRepo.countByTeacherTeacherIdAndPriceIsNull(teacherId);
+	    // ================= 🌍 PLATFORM =================
 
-		long paidCourses = courseRepo.countByTeacherTeacherIdAndPriceGreaterThan(teacherId, 0.0);
+	    long platformFreeCourses = courseRepo
+	    	    .countByPriceLessThanEqualAndStatus(0.0, CourseStatus.PUBLISHED);
 
-		long totalCourses = freeCourses + paidCourses;
+	    long platformPaidCourses = courseRepo
+	    	    .countByPriceGreaterThanAndStatus(0.0, CourseStatus.PUBLISHED);
 
-		long totalStudents = enrollmentRepo.countDistinctStudentsByTeacher(teacherId);
+	    long platformCourses = platformFreeCourses + platformPaidCourses;
 
-		model.addAttribute("freeCourses", freeCourses);
-		model.addAttribute("paidCourses", paidCourses);
-		model.addAttribute("totalCourses", totalCourses);
-		model.addAttribute("totalStudents", totalStudents);
-		model.addAttribute("teacherCourses", totalCourses);
-		model.addAttribute("teacherStudents", totalStudents);
+	    long platformStudents = enrollmentRepo.countDistinctAllStudents();
 
-		Double totalRevenue = enrollmentRepo.getTotalRevenueByTeacher(teacherId);
+	    model.addAttribute("platformFreeCourses", platformFreeCourses);
+	    model.addAttribute("platformPaidCourses", platformPaidCourses);
+	    model.addAttribute("platformCourses", platformCourses);
+	    model.addAttribute("platformStudents", platformStudents);
 
-		if (totalRevenue == null) {
-			totalRevenue = 0.0;
-		}
+	    // ================= 👨‍🏫 TEACHER =================
 
-		model.addAttribute("totalRevenue", totalRevenue.longValue());
+	    long teacherFreeCourses = courseRepo
+	    	    .countByTeacherTeacherIdAndPriceLessThanEqualAndStatus(
+	    	        teacherId, 0.0, CourseStatus.PUBLISHED);
 
-		List<Object[]> topCourses = courseRepo.findTopCoursesByEnrollment(teacherId);
+	    	long teacherPaidCourses = courseRepo
+	    	    .countByTeacherTeacherIdAndPriceGreaterThanAndStatus(
+	    	        teacherId, 0.0, CourseStatus.PUBLISHED);
+	    long teacherCourses = teacherFreeCourses + teacherPaidCourses;
 
-		if (topCourses != null && !topCourses.isEmpty()) {
+	    long teacherStudents = enrollmentRepo.countDistinctStudentsByTeacher(teacherId);
 
-			Object[] row = topCourses.get(0);
+	    Double totalRevenue = enrollmentRepo.getTotalRevenueByTeacher(teacherId);
+	    if (totalRevenue == null) totalRevenue = 0.0;
 
-			model.addAttribute("name", row[0]); // course title
-			model.addAttribute("studentCount", row[1]); // enrollment count
-			model.addAttribute("rating", row[2] != null ? row[2] : 0);
+	    model.addAttribute("teacherFreeCourses", teacherFreeCourses);
+	    model.addAttribute("teacherPaidCourses", teacherPaidCourses);
+	    model.addAttribute("teacherCourses", teacherCourses);
+	    model.addAttribute("teacherStudents", teacherStudents);
+	    model.addAttribute("totalRevenue", totalRevenue.longValue());
 
-		} else {
+	    // ================= TOP COURSE =================
 
-			model.addAttribute("name", "N/A");
-			model.addAttribute("studentCount", 0);
-			model.addAttribute("rating", 0);
-		}
+	    List<Object[]> topCourses = courseRepo.findTopCoursesByEnrollment(teacherId);
 
-		List<Object[]> courseIncomeList = courseRepo.getCourseIncomeStats(teacherId);
+	    if (topCourses != null && !topCourses.isEmpty()) {
+	   
+	        Object[] row = topCourses.get(0);
 
-		List<InstructorFeedback> feedbackList = instructorFeedbackRepo
-				.findTop5ByTeacherTeacherIdOrderByCreatedAtDesc(teacherId);
+	        model.addAttribute("topCourseName", row[0]);
+	        model.addAttribute("topCourseStudents", row[1]);
+	        model.addAttribute("topCourseRating", row[2] != null ? row[2] : 0);
+	        model.addAttribute("topCourseRevenue", row[3] != null ? row[3] : 0);
 
-		List<Object[]> monthlyStudents = enrollmentRepo.countStudentsGroupedByMonth(teacherId);
+	    } else {
+	        model.addAttribute("topCourseName", "N/A");
+	        model.addAttribute("topCourseStudents", 0);
+	        model.addAttribute("topCourseRating", 0);
+	        model.addAttribute("topCourseRevenue", 0);
+	    }
 
-		model.addAttribute("courseIncomeList", courseIncomeList);
-		model.addAttribute("feedbackList", feedbackList);
-		model.addAttribute("teacherStatus", teacher.getStatus());
-		model.addAttribute("monthlyStudents", monthlyStudents);
+	    // ================= OTHER =================
 
-		return "teacher-dashboard";
+	    List<Object[]> rawData = enrollmentRepo.countStudentsGroupedByMonth(teacherId);
+
+	    List<Map<String, Object>> monthlyStudents = new ArrayList<>();
+
+	    for (Object[] row : rawData) {
+	        Map<String, Object> map = new HashMap<>();
+	        map.put("month", row[0]);
+	        map.put("count", row[1]);
+	        monthlyStudents.add(map);
+	    }
+
+	    model.addAttribute("monthlyStudents", monthlyStudents);
+
+	    model.addAttribute("courseIncomeList",
+	            courseRepo.getCourseIncomeStats(teacherId));
+
+	    model.addAttribute("feedbackList",
+	            instructorFeedbackRepo.findTop5ByTeacherTeacherIdOrderByCreatedAtDesc(teacherId));
+
+	    model.addAttribute("teacherStatus", teacher.getStatus());
+
+	    return "teacher-dashboard";
 	}
-
 }

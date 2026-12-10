@@ -79,16 +79,17 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 	long countByTeacherTeacherIdAndPriceGreaterThan(Integer teacherId, Double price);
 
 	@Query("""
-			SELECT c.title, COUNT(DISTINCT e),
-			       (SELECT AVG(f.rating) FROM CourseFeedback f WHERE f.course = c)
+			SELECT c.title,
+			       COUNT(DISTINCT e),
+			       (SELECT AVG(f.rating) FROM CourseFeedback f WHERE f.course = c),
+			       COUNT(DISTINCT e) * COALESCE(c.price, 0)
 			FROM Course c
-			JOIN c.enrollments e
+			LEFT JOIN c.enrollments e
 			WHERE c.teacher.teacherId = :teacherId
-			GROUP BY c.courseId, c.title
+			GROUP BY c.courseId, c.title, c.price
 			ORDER BY COUNT(DISTINCT e) DESC
 			""")
-	List<Object[]> findTopCoursesByEnrollment(Integer teacherId);
-
+			List<Object[]> findTopCoursesByEnrollment(Integer teacherId);
 	@Query("""
 			SELECT c.title,
 			       COUNT(e),
@@ -109,4 +110,21 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			ORDER BY COUNT(e) DESC
 			""")
 	List<Course> findPopularCourses();
+	// ===== PLATFORM COUNTS =====
+	long countByStatus(CourseStatus status);
+
+	long countByPriceLessThanEqualAndStatus(double price, CourseStatus status);
+
+	long countByPriceGreaterThanAndStatus(double price, CourseStatus status);
+
+	// ===== TEACHER COUNTS =====
+
+
+	long countByTeacherTeacherIdAndStatus(Integer teacherId, CourseStatus status);
+
+	long countByTeacherTeacherIdAndPriceLessThanEqualAndStatus(
+	        Integer teacherId, double price, CourseStatus status);
+
+	long countByTeacherTeacherIdAndPriceGreaterThanAndStatus(
+	        Integer teacherId, double price, CourseStatus status);
 }

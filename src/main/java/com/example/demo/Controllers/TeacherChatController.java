@@ -52,8 +52,10 @@ public class TeacherChatController {
 	    Integer teacherId = (Integer) session.getAttribute("teacherId");
 	    Teacher teacher = teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
 
-	    if (teacher == null)
+	    if (teacher == null) {
+	        session.invalidate();
 	        return "redirect:/teacher-auth";
+	    }
 
 	    ChatUser me = getOrCreateTeacher(teacherId);
 	    session.setAttribute("chatUserId", me.getId());

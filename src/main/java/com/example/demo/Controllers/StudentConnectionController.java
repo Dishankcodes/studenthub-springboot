@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,8 +68,8 @@ public class StudentConnectionController {
 		List<Teacher> teachers;
 
 		if (keyword == null || keyword.trim().isEmpty()) {
-			students = studentRepo.findAll().stream().limit(5).toList();
-			teachers = teacherRepo.findAll().stream().limit(5).toList();
+			students = studentRepo.findAll(PageRequest.of(0, 5)).getContent();
+			teachers = teacherRepo.findAll(PageRequest.of(0, 5)).getContent();
 		}
 
 		// 🔍 SEARCH MODE
@@ -307,17 +308,28 @@ public class StudentConnectionController {
 	@ResponseBody
 	public List<Map<String, Object>> searchAjax(@RequestParam(required = false) String keyword, HttpSession session) {
 		Integer studentId = (Integer) session.getAttribute("studentId");
-		if (studentId == null || keyword == null || keyword.isBlank())
+
+		if (studentId == null) {
 			return new ArrayList<>();
+		}
 
 		ChatUser me = getOrCreate(studentId, UserType.STUDENT);
 		List<Map<String, Object>> results = new ArrayList<>();
 
-		List<Student> students = studentRepo.findByFullnameContainingIgnoreCase(keyword);
-		addStudentResults(results, students, studentId, me, false);
+		List<Student> students;
+		List<Teacher> teachers;
 
-		List<Teacher> teachers = teacherRepo.findByFirstnameContainingIgnoreCaseOrLastnameContainingIgnoreCase(keyword,
-				keyword);
+		if (keyword == null || keyword.trim().isEmpty()) {
+			// no keyword: show a few suggestions
+			students = studentRepo.findAll(PageRequest.of(0, 5)).getContent();
+			teachers = teacherRepo.findAll(PageRequest.of(0, 5)).getContent();
+		} else {
+			keyword = keyword.trim();
+			students = studentRepo.findByFullnameContainingIgnoreCase(keyword);
+			teachers = teacherRepo.findByFirstnameContainingIgnoreCaseOrLastnameContainingIgnoreCase(keyword, keyword);
+		}
+
+		addStudentResults(results, students, studentId, me, true);
 		addTeacherResults(results, teachers);
 
 		return results;

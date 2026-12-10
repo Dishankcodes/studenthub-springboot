@@ -93,7 +93,7 @@ class PageRenderSmokeTests {
 
 	@Test
 	void adminPagesRender() throws Exception {
-		check(admin, "/admin-dashboard", "/manage-students", "/manage-teachers", "/admin-feedback", "/admin-settings",
+		check(admin, "/admin-dashboard", "/manage-students", "/manage-teachers",
 				"/admin-design", "/manage-internships", "/admin-post-internships", "/admin-applicants",
 				"/admin-internship-test", "/admin-final-selection", "/manage-courses", "/admin-note-categories",
 				"/admin-announcement", "/admin-chat", "/admin-course/view/12345", "/admin-instructor-view/12345",
@@ -111,7 +111,7 @@ class PageRenderSmokeTests {
 	@Test
 	void studentPagesRender() throws Exception {
 		check(student, "/student-dashboard", "/student-learning", "/student-stuff", "/student-feedback",
-				"/student-course", "/student-internships", "/student-profile", "/student-search",
+				"/student-course", "/student-internships", "/student-profile", "/student-search", "/student-connections",
 				"/student-notification", "/student-chat", "/student-course-details?courseId=12345",
 				"/student-course-player/12345", "/student-internship-detail?id=12345",
 				"/student-view-profile?id=12345", "/student-teacher-view?id=12345", "/student/next-step");

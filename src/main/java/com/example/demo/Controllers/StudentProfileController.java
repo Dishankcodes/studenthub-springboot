@@ -44,13 +44,13 @@ public class StudentProfileController {
 
 	@Autowired
 	private ApplicationRepository applicationRepo;
-	
+
 	@Autowired
 	private ConnectionRepository connectionRepo;
-	
+
 	@Autowired
 	private ChatUserRepository chatUserRepo;
-	
+
 	@Autowired
 	private ChatDirectoryService chatDirectory;
 
@@ -67,43 +67,44 @@ public class StudentProfileController {
 			return "redirect:/student-login";
 		}
 
+		boolean isEdit = (edit != null && edit);
+
 		List<InternshipApplication> completedInternships = applicationRepo.findByStudent_Studid(studentId).stream()
 				.filter(app -> app.getStatus() == ApplicationStatus.COMPLETED).toList();
 
-		ChatUser me = chatUserRepo
-		        .findByRefIdAndType(studentId, com.example.demo.enums.UserType.STUDENT)
-		        .orElse(null);
+		ChatUser me = chatUserRepo.findByRefIdAndType(studentId, com.example.demo.enums.UserType.STUDENT).orElse(null);
 
 		List<ChatUser> list = new ArrayList<>();
 
 		if (me != null) {
 
-		    List<Connection> connections =
-		            connectionRepo.findBySenderIdAndStatusOrReceiverIdAndStatus(
-		                    me.getId(), ConnectionStatus.ACCEPTED,
-		                    me.getId(), ConnectionStatus.ACCEPTED
-		            );
+			List<Connection> connections = connectionRepo.findBySenderIdAndStatusOrReceiverIdAndStatus(me.getId(),
+					ConnectionStatus.ACCEPTED, me.getId(), ConnectionStatus.ACCEPTED);
 
-		    for (Connection c : connections) {
+			for (Connection c : connections) {
+				if (c.getSender() == null || c.getReceiver() == null)
+					continue;
 
-		        ChatUser other = c.getSender().getId().equals(me.getId())
-		                ? c.getReceiver()
-		                : c.getSender();
+				ChatUser other = c.getSender().getId().equals(me.getId()) ? c.getReceiver() : c.getSender();
 
-		        list.add(other);
-		    }
+				list.add(other);
+			}
 		}
-		
+
+		// names / images in two queries instead of one per contact
 		ChatDirectoryService.Directory directory = chatDirectory.resolve(list);
 		Map<Integer, String> nameMap = directory.nameMap();
 		Map<Integer, String> imageMap = directory.imageMap();
+
+		long connectionCount = list.size();
+		model.addAttribute("connectionCount", connectionCount);
 
 		model.addAttribute("nameMap", nameMap);
 		model.addAttribute("imageMap", imageMap);
 		model.addAttribute("connections", list);
 		model.addAttribute("completedInternships", completedInternships);
 		model.addAttribute("student", student);
-		model.addAttribute("editMode", edit != null && edit);
+		model.addAttribute("editMode", isEdit);
 
 		return "student-profile";
 	}
@@ -145,14 +146,20 @@ public class StudentProfileController {
 		if (student == null)
 			return "redirect:/student-login";
 
-		if (oldEmail == null || password == null || newEmail == null || newEmail.isBlank()) {
-			ra.addFlashAttribute("emailError", "Please fill in all fields");
+		if (oldEmail == null || password == null || newEmail == null || oldEmail.trim().isEmpty()
+				|| password.trim().isEmpty() || newEmail.trim().isEmpty()) {
+			ra.addFlashAttribute("emailError", "All fields are required");
 			return "redirect:/student-profile";
 		}
 
 		if (!student.getEmail().equalsIgnoreCase(oldEmail.trim())
 				|| !passwordService.matches(password, student.getPassword())) {
-			ra.addFlashAttribute("emailError", "Invalid credentials");
+			ra.addFlashAttribute("emailError", "Old email or password is incorrect");
+			return "redirect:/student-profile";
+		}
+
+		if (student.getEmail().equalsIgnoreCase(newEmail.trim())) {
+			ra.addFlashAttribute("emailError", "New email must be different");
 			return "redirect:/student-profile";
 		}
 
@@ -164,11 +171,11 @@ public class StudentProfileController {
 
 		student.setEmail(cleanEmail);
 		studentRepo.save(student);
-		ra.addFlashAttribute("profileSuccess", "Email updated successfully");
-
+		ra.addFlashAttribute("emailSuccess", "Email updated successfully ✅");
 		return "redirect:/student-profile";
 	}
 
+	// ===================== CHANGE PASSWORD =====================
 	@PostMapping("/student-profile/change-password")
 	public String changePassword(@RequestParam(required = false) String oldPassword,
 			@RequestParam(required = false) String newPassword, @RequestParam(required = false) String confirmPassword,
@@ -182,12 +189,18 @@ public class StudentProfileController {
 		if (student == null)
 			return "redirect:/student-login";
 
-		if (oldPassword == null || !passwordService.matches(oldPassword, student.getPassword())) {
-			ra.addFlashAttribute("passwordError", "Old password incorrect");
+		if (oldPassword == null || newPassword == null || confirmPassword == null || oldPassword.isEmpty()
+				|| newPassword.isEmpty() || confirmPassword.isEmpty()) {
+			ra.addFlashAttribute("passwordError", "All fields are required");
 			return "redirect:/student-profile";
 		}
 
-		if (newPassword == null || newPassword.length() < 6) {
+		if (!passwordService.matches(oldPassword, student.getPassword())) {
+			ra.addFlashAttribute("passwordError", "Old password is incorrect");
+			return "redirect:/student-profile";
+		}
+
+		if (newPassword.length() < 6) {
 			ra.addFlashAttribute("passwordError", "New password must be at least 6 characters");
 			return "redirect:/student-profile";
 		}
@@ -197,10 +210,14 @@ public class StudentProfileController {
 			return "redirect:/student-profile";
 		}
 
+		if (oldPassword.equals(newPassword)) {
+			ra.addFlashAttribute("passwordError", "New password must be different");
+			return "redirect:/student-profile";
+		}
+
 		student.setPassword(passwordService.hash(newPassword));
 		studentRepo.save(student);
-		ra.addFlashAttribute("profileSuccess", "Password updated successfully");
-
+		ra.addFlashAttribute("passwordSuccess", "Password changed successfully 🔒");
 		return "redirect:/student-profile";
 	}
 
@@ -233,5 +250,4 @@ public class StudentProfileController {
 
 		return "redirect:/student-profile?edit=true";
 	}
-
 }

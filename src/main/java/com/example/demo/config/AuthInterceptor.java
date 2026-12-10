@@ -39,7 +39,9 @@ public class AuthInterceptor implements HandlerInterceptor {
 			"/admin-logout", "/student-logout",
 			// static info / landing pages (IndexController)
 			"/student-privacy", "/teacher-homepage", "/teacher_about", "/teacher-privacy", "/admin-homepage",
-			"/admin_about");
+			"/admin_about",
+			// hosting health check
+			"/actuator/health");
 
 	private static final List<String> PUBLIC_PREFIX = List.of("/css/", "/images/", "/javascript/", "/js/",
 			"/verify/");
