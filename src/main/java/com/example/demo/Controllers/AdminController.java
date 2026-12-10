@@ -4,6 +4,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -24,6 +25,7 @@ import com.example.demo.entity.InstructorFeedback;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
+import com.example.demo.entity.TeacherNotes;
 import com.example.demo.entity.TeacherProfile;
 import com.example.demo.enums.CourseStatus;
 import com.example.demo.enums.TeacherStatus;
@@ -42,6 +44,7 @@ import com.example.demo.repository.InternshipCertificateRepository;
 import com.example.demo.repository.InternshipRepository;
 import com.example.demo.repository.InternshipTestAttemptRepository;
 import com.example.demo.repository.StudentRepository;
+import com.example.demo.repository.TeacherNotesRepository;
 import com.example.demo.repository.TeacherProfileRepo;
 import com.example.demo.repository.TeacherRepository;
 
@@ -98,6 +101,9 @@ public class AdminController {
 	@Autowired
 	private ConnectionRepository connectionRepo;
 
+	@Autowired
+	private TeacherNotesRepository notesRepo;
+
 	@GetMapping("/admin-dashboard")
 	public String admin_dashboard(HttpSession session, Model model) {
 
@@ -139,6 +145,11 @@ public class AdminController {
 		model.addAttribute("students", students);
 
 		String username = (String) session.getAttribute("adminUsername");
+
+		List<String> collegeList = students.stream().map(Student::getCollege).filter(Objects::nonNull).distinct()
+				.toList();
+
+		model.addAttribute("collegeList", collegeList);
 		model.addAttribute("username", username);
 
 		return "manage-students";
@@ -229,7 +240,6 @@ public class AdminController {
 		if (totalRatings == null)
 			totalRatings = 0L;
 
-		
 		List<Course> courses = courseRepo.findByTeacherTeacherIdAndStatusNot(teacherId, CourseStatus.DELETED);
 
 		if (courses == null)
@@ -249,6 +259,9 @@ public class AdminController {
 
 		ChatUser chatUser = chatUserRepo.findByRefIdAndType(teacherId, UserType.TEACHER).orElse(null);
 
+		List<TeacherNotes> notes = notesRepo.findByTeacherTeacherId(teacherId);
+
+		model.addAttribute("notes", notes);
 		model.addAttribute("chatUser", chatUser);
 		model.addAttribute("teacher", teacher);
 		model.addAttribute("profile", profile);
@@ -263,6 +276,16 @@ public class AdminController {
 		model.addAttribute("username", session.getAttribute("adminUsername"));
 
 		return "admin-instructor-view";
+	}
+
+	@PostMapping("/admin/delete-note")
+	public String deleteNote(@RequestParam Integer noteId, @RequestParam Integer teacherId, RedirectAttributes ra) {
+
+		notesRepo.deleteById(noteId);
+
+		ra.addFlashAttribute("msg", "Note deleted successfully");
+
+		return "redirect:/admin-instructor-view/" + teacherId;
 	}
 
 	@PostMapping("/manage-instructor/status/{id}")
@@ -286,18 +309,6 @@ public class AdminController {
 		return "redirect:/manage-teachers";
 	}
 
-	@GetMapping("/admin-feedback")
-	public String admin_feedback() {
-
-		return "admin-feedback";
-	}
-
-	@GetMapping("/admin-settings")
-	public String admin_settings() {
-
-		return "admin-settings";
-	}
-
 	@GetMapping("/admin-logout")
 	public String adminLogout(HttpSession session) {
 		session.invalidate();
@@ -314,7 +325,6 @@ public class AdminController {
 			return "redirect:/manage-students";
 		}
 
-		
 		List<InternshipApplication> apps = applicationRepo.findByStudent_Studid(id);
 
 		long totalInternships = apps.size();
@@ -343,7 +353,6 @@ public class AdminController {
 
 		long completedCourses = enrollments.stream().filter(e -> e.getCompletedAt() != null).count();
 
-	
 		List<CourseCertificate> certificates = certificateRepo.findByStudentStudid(id);
 
 		long certificateCount = certificates.size();
@@ -366,14 +375,12 @@ public class AdminController {
 	@GetMapping("/admin/view-profile")
 	public String viewUserProfile(@RequestParam Integer userId, Model model) {
 
-	
 		ChatUser user = chatUserRepo.findById(userId).orElse(null);
 
 		if (user == null) {
 			return "redirect:/admin-chat";
 		}
 
-		
 		if (user.getType() == UserType.STUDENT) {
 
 			Integer studentId = user.getRefId();
@@ -381,7 +388,6 @@ public class AdminController {
 			return "redirect:/admin-student-dashboard?id=" + studentId;
 		}
 
-		
 		else if (user.getType() == UserType.TEACHER) {
 
 			Integer teacherId = user.getRefId();

@@ -97,7 +97,8 @@ public class StudentCertificateController {
 		}
 
 		/* 4. Generate PDF */
-		String pdfPath = generatePdf(student, course, template);
+		String certNumber = "CERT-" + System.currentTimeMillis();
+		String pdfPath = generatePdf(student, course, template, certNumber);
 
 		/* 5. Save record */
 		CourseCertificate cert = new CourseCertificate();
@@ -105,9 +106,8 @@ public class StudentCertificateController {
 		cert.setCourse(course);
 		cert.setTemplate(template);
 		cert.setIssuedAt(LocalDate.now());
-		cert.setCertificateNumber("CERT-" + System.currentTimeMillis());
+		cert.setCertificateNumber(certNumber);
 		cert.setPdfPath(pdfPath);
-
 		certificateRepo.save(cert);
 
 		return "redirect:/student/certificate/download/" + cert.getId();
@@ -162,15 +162,18 @@ public class StudentCertificateController {
 		}
 	}
 
-	private String generatePdf(Student student, Course course, CertificateTemplate template) throws Exception {
+	private String generatePdf(Student student, Course course, CertificateTemplate template, String certNumber)
+			throws Exception {
 
 		String subDir = "certificates/student-" + student.getStudid() + "/course-" + course.getCourseId();
 		Path dir = storage.dir(subDir);
 		Path pdfFile = dir.resolve("certificate.pdf");
 
+		com.lowagie.text.Rectangle pageSize = PageSize.A4.rotate();
+
 		try (OutputStream out = Files.newOutputStream(pdfFile)) {
 
-			Document document = new Document(PageSize.A4);
+			Document document = new Document(pageSize);
 			try {
 				PdfWriter writer = PdfWriter.getInstance(document, out);
 
@@ -178,40 +181,61 @@ public class StudentCertificateController {
 
 				Image bg = loadImage(template.getBackgroundImage());
 				if (bg != null) {
-					bg.scaleAbsolute(PageSize.A4.getWidth(), PageSize.A4.getHeight());
+					bg.scaleAbsolute(pageSize.getWidth(), pageSize.getHeight());
 					bg.setAbsolutePosition(0, 0);
 					writer.getDirectContentUnder().addImage(bg);
 				}
 
 				PdfContentByte text = writer.getDirectContent();
-				BaseFont bold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.WINANSI, BaseFont.EMBEDDED);
-				BaseFont normal = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.EMBEDDED);
+				BaseFont bold = BaseFont.createFont(BaseFont.TIMES_BOLD, BaseFont.WINANSI, BaseFont.EMBEDDED);
+				BaseFont normal = BaseFont.createFont(BaseFont.TIMES_ROMAN, BaseFont.WINANSI, BaseFont.EMBEDDED);
+
+				float centerX = pageSize.getWidth() / 2;
+				float centerY = pageSize.getHeight() / 2;
 
 				String name = student.getFullname() != null ? student.getFullname().toUpperCase() : "";
 				String title = course.getTitle() != null ? course.getTitle() : "";
 
 				text.beginText();
-				text.setFontAndSize(bold, 32);
-				text.showTextAligned(Element.ALIGN_CENTER, name, PageSize.A4.getWidth() / 2, 430, 0);
+				text.setFontAndSize(bold, 46);
+				text.showTextAligned(Element.ALIGN_CENTER, name, centerX, centerY + 60, 0);
 				text.endText();
 
 				text.beginText();
-				text.setFontAndSize(normal, 20);
-				text.showTextAligned(Element.ALIGN_CENTER, title, PageSize.A4.getWidth() / 2, 380, 0);
+				text.setFontAndSize(normal, 18);
+				text.showTextAligned(Element.ALIGN_CENTER, "has successfully completed the course", centerX,
+						centerY + 10, 0);
 				text.endText();
 
 				text.beginText();
-				text.setFontAndSize(normal, 13);
-				text.showTextAligned(Element.ALIGN_CENTER, "Issued on: " + LocalDate.now(), PageSize.A4.getWidth() / 2,
-						340, 0);
+				text.setFontAndSize(bold, 24);
+				text.showTextAligned(Element.ALIGN_CENTER, title, centerX, centerY - 25, 0);
 				text.endText();
+
+				float rightX = pageSize.getWidth() - 60;
+				float baseY = 100;
 
 				Image sign = loadImage(template.getSignatureImage());
 				if (sign != null) {
-					sign.scaleToFit(120, 60);
-					sign.setAbsolutePosition(400, 150);
+					sign.scaleToFit(140, 70);
+					sign.setAbsolutePosition(rightX - 140, baseY + 50);
 					document.add(sign);
 				}
+
+				text.beginText();
+				text.setFontAndSize(normal, 12);
+				text.showTextAligned(Element.ALIGN_RIGHT, "Issued on: " + LocalDate.now(), rightX, baseY, 0);
+				text.endText();
+
+				text.beginText();
+				text.setFontAndSize(normal, 12);
+				text.showTextAligned(Element.ALIGN_RIGHT, "Certificate No: " + certNumber, rightX, baseY - 18, 0);
+				text.endText();
+
+				text.beginText();
+				text.setFontAndSize(normal, 10);
+				text.showTextAligned(Element.ALIGN_RIGHT, "verify/" + certNumber, rightX, baseY - 35, 0);
+				text.endText();
 			} finally {
 				if (document.isOpen()) {
 					document.close();

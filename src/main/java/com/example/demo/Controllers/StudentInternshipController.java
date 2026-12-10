@@ -94,8 +94,16 @@ public class StudentInternshipController {
 			}
 		}
 
+		List<String> roles = internships.stream().map(Internships::getRole).filter(r -> r != null && !r.isEmpty())
+				.distinct().toList();
+
+		List<String> locations = internships.stream().map(Internships::getLocation)
+				.filter(l -> l != null && !l.isEmpty()).distinct().toList();
+
 		model.addAttribute("internships", internships);
 		model.addAttribute("appMap", appMap);
+		model.addAttribute("roles", roles);
+		model.addAttribute("locations", locations);
 
 		return "student-internships";
 	}

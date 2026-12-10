@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.Service.ChatDirectoryService;
 import com.example.demo.entity.Announcement;
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Connection;
@@ -26,12 +27,16 @@ import com.example.demo.entity.CourseCertificate;
 import com.example.demo.entity.CourseFeedback;
 import com.example.demo.entity.Enrollment;
 import com.example.demo.entity.InstructorFeedback;
+import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
 import com.example.demo.entity.TeacherNotes;
+import com.example.demo.enums.AnnouncementAudience;
 import com.example.demo.enums.ConnectionStatus;
 import com.example.demo.enums.CourseStatus;
+import com.example.demo.enums.UserType;
 import com.example.demo.repository.AnnouncementRepository;
+import com.example.demo.repository.ApplicationRepository;
 import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.CourseCertificateRepository;
@@ -85,9 +90,16 @@ public class StudentController {
 
 	@Autowired
 	private ConnectionRepository connectionRepo;
-	
+
 	@Autowired
 	private ChatUserRepository chatUserRepo;
+
+	@Autowired
+	private ApplicationRepository applicationRepo;
+
+	@Autowired
+	private ChatDirectoryService chatDirectory;
+	
 	
 	@GetMapping("/student-dashboard")
 	public String student_dashboard(HttpSession session, Model model) {
@@ -98,7 +110,6 @@ public class StudentController {
 			return "redirect:/student-login";
 		}
 
-		// ===== ENROLLMENTS =====
 		List<Enrollment> enrollments = enrollmentRepo.findByStudentStudid(studentId);
 
 		List<Course> enrolledCourses = enrollments.stream().map(Enrollment::getCourse).toList();
@@ -106,7 +117,6 @@ public class StudentController {
 		List<Course> completedCourses = enrollments.stream().filter(e -> e.getCompletedAt() != null)
 				.map(Enrollment::getCourse).toList();
 
-		// ===== IN PROGRESS COURSES =====
 		List<Course> inProgressCourses = enrollments.stream().filter(e -> e.getCompletedAt() == null)
 				.map(Enrollment::getCourse).toList();
 
@@ -114,16 +124,24 @@ public class StudentController {
 			inProgressCourses = inProgressCourses.subList(0, 4);
 		}
 
-		// ===== CERTIFICATES =====
 		List<CourseCertificate> certificates = certificateRepo.findByStudentStudid(studentId);
 
-		// ===== ANNOUNCEMENTS =====
-		List<Announcement> announcements = announcementRepo.findTop5ByActiveTrueOrderByCreatedAtDesc();
+		// ===== ANNOUNCEMENTS (for everyone / students / courses I'm enrolled in) =====
+		List<Announcement> all = announcementRepo.findByActiveTrueOrderByPinnedDescCreatedAtDesc();
+
+		java.util.Set<Integer> enrolledCourseIds = enrollments.stream().map(Enrollment::getCourse)
+				.filter(java.util.Objects::nonNull).map(Course::getCourseId).collect(java.util.stream.Collectors.toSet());
+
+		List<Announcement> announcements = all.stream()
+				.filter(a -> a.getAudience() == AnnouncementAudience.ALL
+						|| a.getAudience() == AnnouncementAudience.STUDENTS
+						|| (a.getAudience() == AnnouncementAudience.ENROLLED && a.getCourse() != null
+								&& enrolledCourseIds.contains(a.getCourse().getCourseId())))
+				.limit(5).toList();
 
 		// ===== CLASSROOM NOTES =====
 		List<TeacherNotes> notes = teacherNoteRepo.findTop5ByApprovedTrueOrderByUploadedAtDesc();
 
-		// ===== DASHBOARD COUNTS =====
 		int enrolledCount = enrolledCourses.size();
 		int completedCount = completedCourses.size();
 		int certificateCount = certificates.size();
@@ -147,32 +165,55 @@ public class StudentController {
 			weeklyLabels.add(day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
 		}
 
-		
-		ChatUser me = chatUserRepo
-		        .findByRefIdAndType(studentId, com.example.demo.enums.UserType.STUDENT)
-		        .orElse(null);
+		// ===== CONNECTIONS (first 5) =====
+		ChatUser me = chatUserRepo.findByRefIdAndType(studentId, UserType.STUDENT).orElse(null);
 
 		List<ChatUser> list = new ArrayList<>();
 
 		if (me != null) {
 
-		    List<Connection> connections =
-		            connectionRepo.findBySenderIdAndStatusOrReceiverIdAndStatus(
-		                    me.getId(), ConnectionStatus.ACCEPTED,
-		                    me.getId(), ConnectionStatus.ACCEPTED
-		            );
+			List<Connection> connections = connectionRepo.findBySenderIdAndStatusOrReceiverIdAndStatus(me.getId(),
+					ConnectionStatus.ACCEPTED, me.getId(), ConnectionStatus.ACCEPTED);
 
-		    for (Connection c : connections) {
-
-		        ChatUser other = c.getSender().getId().equals(me.getId())
-		                ? c.getReceiver()
-		                : c.getSender();
-
-		        list.add(other);
-		    }
+			for (Connection c : connections) {
+				if (c.getSender() == null || c.getReceiver() == null)
+					continue;
+				ChatUser other = c.getSender().getId().equals(me.getId()) ? c.getReceiver() : c.getSender();
+				list.add(other);
+			}
 		}
-		
-		
+
+		if (list.size() > 5) {
+			list = list.subList(0, 5);
+		}
+
+		// names / images in two queries instead of one per contact
+		ChatDirectoryService.Directory directory = chatDirectory.resolve(list);
+		Map<Integer, String> nameMap = directory.nameMap();
+		Map<Integer, String> imageMap = directory.imageMap();
+
+		ChatUser admin = chatUserRepo.findByRefIdAndType(1, UserType.ADMIN).orElse(null);
+
+		model.addAttribute("adminUser", admin);
+
+		// ===== INTERNSHIP DATA =====
+		List<InternshipApplication> internshipApps = applicationRepo.findByStudent_Studid(studentId);
+
+		List<InternshipApplication> recentInternships = internshipApps.stream().limit(3).toList();
+
+		List<String> activities = new ArrayList<>();
+
+		activities.add("You enrolled in a course");
+		activities.add("You completed a course");
+		activities.add("Internship application submitted");
+		activities.add("Certificate generated");
+
+		model.addAttribute("activities", activities);
+		model.addAttribute("recentInternships", recentInternships);
+
+		model.addAttribute("connections", list);
+		model.addAttribute("nameMap", nameMap);
+		model.addAttribute("imageMap", imageMap);
 		model.addAttribute("enrolledCount", enrolledCount);
 		model.addAttribute("completedCount", completedCount);
 		model.addAttribute("certificateCount", certificateCount);
@@ -181,7 +222,6 @@ public class StudentController {
 		model.addAttribute("announcements", announcements);
 		model.addAttribute("recentNotes", notes);
 		model.addAttribute("certificates", certificates);
-
 		model.addAttribute("weeklyActivity", weeklyActivity);
 		model.addAttribute("weeklyLabels", weeklyLabels);
 
@@ -233,26 +273,44 @@ public class StudentController {
 
 	@GetMapping("/student-stuff")
 	public String student_stuff(@RequestParam(required = false) Integer category,
-			@RequestParam(required = false) String q, Model model) {
+	                           @RequestParam(required = false) String q,
+	                           Model model,
+	                           HttpSession session) {
 
-		model.addAttribute("categories", categoryRepo.findByActiveTrue());
+		Integer studentId = (Integer) session.getAttribute("studentId");
 
-		List<TeacherNotes> notes = teacherNoteRepo.search(category, q);
+		if (studentId == null)
+			return "redirect:/student-login";
 
-		boolean hasAnyNotes = teacherNoteRepo.countApprovedNotes() > 0;
+	    model.addAttribute("categories", categoryRepo.findByActiveTrue());
 
-		List<Announcement> announcements = announcementRepo.findForStudents();
+	    List<TeacherNotes> notes = teacherNoteRepo.search(category, q);
 
-		model.addAttribute("notes", notes);
-		model.addAttribute("hasAnyNotes", hasAnyNotes);
-		model.addAttribute("announcements", announcements);
-		model.addAttribute("selectedCategory", category);
-		model.addAttribute("q", q);
+	    boolean hasAnyNotes = teacherNoteRepo.countApprovedNotes() > 0;
 
-		return "student-stuff";
+	    List<Integer> enrolledCourseIds =
+	            enrollmentRepo.findByStudentStudid(studentId)
+	                    .stream()
+	                    .filter(e -> e.getCourse() != null)
+	                    .map(e -> e.getCourse().getCourseId())
+	                    .toList();
+
+	    List<Announcement> announcements;
+
+	    if (enrolledCourseIds.isEmpty()) {
+	        announcements = announcementRepo.findForStudents();
+	    } else {
+	        announcements = announcementRepo.findForStudentWithEnrollments(enrolledCourseIds);
+	    }
+
+	    model.addAttribute("notes", notes);
+	    model.addAttribute("hasAnyNotes", hasAnyNotes);
+	    model.addAttribute("announcements", announcements);
+	    model.addAttribute("selectedCategory", category);
+	    model.addAttribute("q", q);
+
+	    return "student-stuff";
 	}
-
-	
 
 	@GetMapping("/student-feedback")
 	public String studentFeedback(HttpSession session, Model model) {

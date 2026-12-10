@@ -105,6 +105,14 @@ public class TeacherController {
 		chatDirectory.getOrCreateAll(studentIds, UserType.STUDENT)
 				.forEach((studid, u) -> chatUserMap.put(studid, u.getId()));
 
+		List<String> coursesList = enrollments.stream()
+			    .map(e -> e.getCourse())
+			    .filter(c -> c.getStatus().name().equals("PUBLISHED")) 
+			    .map(c -> c.getTitle())
+			    .distinct()
+			    .toList();
+
+		model.addAttribute("coursesList", coursesList);
 		model.addAttribute("chatUserMap", chatUserMap);
 		model.addAttribute("teacher", teacher);
 		model.addAttribute("enrollments", enrollments);
@@ -140,7 +148,6 @@ public class TeacherController {
 		return "teacher-feedback";
 	}
 
-	// ===== PROFILE =====
 	@GetMapping("/teacher-profile")
 	public String teacherProfile(HttpSession session, Model model) {
 
@@ -237,21 +244,34 @@ public class TeacherController {
 		}
 		Integer teacherId = teacher.getTeacherId();
 
+		List<Announcement> teacherAnnouncements = announcementRepo.findForTeachers();
+
+		List<Announcement> otherTeachers = announcementRepo.findOtherTeachersAnnouncements(teacherId);
+
 		model.addAttribute("myAnnouncements",
 				announcementRepo.findByTeacherTeacherIdAndActiveTrueOrderByCreatedAtDesc(teacherId));
 
 		model.addAttribute("adminAnnouncements",
-				announcementRepo.findByTeacherIsNullAndActiveTrueOrderByCreatedAtDesc());
-		model.addAttribute("allAnnouncements", announcementRepo.findForTeachers());
+				announcementRepo.findByTeacherIsNullAndActiveTrueAndAudienceInOrderByCreatedAtDesc(
+						List.of(AnnouncementAudience.TEACHERS, AnnouncementAudience.ALL)));
+
+		List<Course> courses = courseRepo.findByTeacherTeacherId(teacherId);
+
+		model.addAttribute("courses", courses);
+		model.addAttribute("hasCourses", !courses.isEmpty());
+		model.addAttribute("allAnnouncements", teacherAnnouncements);
+		model.addAttribute("otherAnnouncements", otherTeachers);
 		model.addAttribute("categories", categoryRepo.findByActiveTrue());
 		model.addAttribute("notes", teacherNoteRepo.findByTeacherTeacherId(teacherId));
 		model.addAttribute("teacher", teacher);
+
 		return "teacher-activity";
 	}
 
 	@PostMapping("/teacher-announcement/create")
 	public String createTeacherAnnouncement(@RequestParam(required = false) Integer courseId,
 			@RequestParam String title, @RequestParam String message,
+			@RequestParam(required = false) AnnouncementAudience audience,
 			@RequestParam(required = false) MultipartFile file, HttpSession session, RedirectAttributes ra)
 			throws IOException {
 
@@ -260,31 +280,53 @@ public class TeacherController {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
+		Integer teacherId = teacher.getTeacherId();
+		if (audience == null) {
+			audience = AnnouncementAudience.STUDENTS;
+		}
 
-		if (isBlocked(teacher)) {
+		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			return "redirect:/teacher-activity?error=blocked";
 		}
 
-		if (isSuspended(teacher)) {
+		if (teacher.getStatus() == TeacherStatus.SUSPENDED) {
 			return "redirect:/teacher-activity?error=suspended";
 		}
 
-		Announcement a = new Announcement();
-		a.setTitle(title);
-		a.setMessage(message);
-		a.setTeacher(teacher);
-		a.setType(AnnouncementType.GENERAL);
-		a.setAudience(AnnouncementAudience.STUDENTS);
+		if (title == null || title.trim().isEmpty()) {
+			return "redirect:/teacher-activity?error=title";
+		}
+
+		if (message == null || message.trim().isEmpty()) {
+			return "redirect:/teacher-activity?error=message";
+		}
+
+		if (audience == AnnouncementAudience.ENROLLED && courseId == null) {
+			return "redirect:/teacher-activity?error=selectCourse";
+		}
+
+		Course course = null;
 
 		if (courseId != null) {
-			Course course = courseRepo.findById(courseId).orElse(null);
-			// a teacher may only target their own course
-			if (course == null || course.getTeacher() == null
-					|| !teacher.getTeacherId().equals(course.getTeacher().getTeacherId())) {
-				return "redirect:/teacher-activity";
+			course = courseRepo.findById(courseId).orElse(null);
+
+			if (course == null) {
+				return "redirect:/teacher-activity?error=invalidCourse";
 			}
-			a.setCourse(course);
+
+			// a teacher may only target their own course
+			if (course.getTeacher() == null || !teacherId.equals(course.getTeacher().getTeacherId())) {
+				return "redirect:/teacher-activity?error=unauthorizedCourse";
+			}
 		}
+
+		Announcement a = new Announcement();
+		a.setTitle(title.trim());
+		a.setMessage(message.trim());
+		a.setTeacher(teacher);
+		a.setType(AnnouncementType.GENERAL);
+		a.setAudience(audience);
+		a.setCourse(course);
 
 		if (file != null && !file.isEmpty()) {
 			String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
@@ -305,8 +347,20 @@ public class TeacherController {
 			}
 		}
 
+		if (audience == AnnouncementAudience.ENROLLED) {
+
+			List<Course> teacherCourses = courseRepo.findByTeacherTeacherId(teacherId);
+
+			if (teacherCourses == null || teacherCourses.isEmpty()) {
+				return "redirect:/teacher-activity?error=noCourses";
+			}
+
+			if (courseId == null) {
+				return "redirect:/teacher-activity?error=selectCourse";
+			}
+		}
 		announcementRepo.save(a);
 
-		return "redirect:/teacher-activity?created";
+		return "redirect:/teacher-activity?success=created";
 	}
 }

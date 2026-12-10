@@ -46,7 +46,6 @@ public class TeacherOTPController {
 		session.removeAttribute("OTP_SENDS");
 	}
 
-	/* ================= OTP PAGE ================= */
 	@GetMapping("/teacher-otp")
 	public String otpTeacher(HttpSession session) {
 		if (session.getAttribute("OTP_EMAIL") == null) {
@@ -55,7 +54,6 @@ public class TeacherOTPController {
 		return "teacher-otp";
 	}
 
-	/* ================= SEND OTP ================= */
 	@PostMapping("/teacher-send-otp")
 	public String sendOtp(@RequestParam String email, HttpSession session, RedirectAttributes redirectAttributes) {
 
@@ -95,7 +93,6 @@ public class TeacherOTPController {
 		return "redirect:/teacher-otp";
 	}
 
-	/* ================= VERIFY OTP ================= */
 	@PostMapping("/teacher-verify-otp")
 	public String verifyOtp(@RequestParam String otp, HttpServletRequest request,
 			RedirectAttributes redirectAttributes) {
@@ -141,7 +138,6 @@ public class TeacherOTPController {
 		return "redirect:/teacher-dashboard";
 	}
 
-	/* ================= RESEND OTP ================= */
 	@PostMapping("/teacher-resend-otp")
 	public String resendOtp(HttpSession session, RedirectAttributes redirectAttributes) {
 

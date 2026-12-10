@@ -68,7 +68,6 @@ public class TeacherCourseController {
 		return course;
 	}
 
-	// ===== COURSE MANAGEMENT =====
 	@GetMapping("/teacher-course")
 	public String courseManagement(Model model, HttpSession session) {
 
@@ -84,6 +83,7 @@ public class TeacherCourseController {
 
 		model.addAttribute("courses", courses);
 		model.addAttribute("teacher", teacher);
+
 		return "teacher-courses";
 	}
 
@@ -189,8 +189,6 @@ public class TeacherCourseController {
 			course.setPrice(formCourse.getPrice());
 		}
 
-		/* ================= STATUS ================= */
-
 		course.setStatus("publish".equals(action) ? CourseStatus.PUBLISHED : CourseStatus.DRAFT);
 
 		/* ================= SAVE COURSE FIRST (NO HIGHLIGHTS) ================= */
@@ -222,8 +220,6 @@ public class TeacherCourseController {
 				}
 			}
 		}
-
-		/* ================= FINAL SAVE ================= */
 
 		courseRepo.save(course);
 
@@ -287,7 +283,6 @@ public class TeacherCourseController {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
-
 		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			return "redirect:/teacher-course?error=blocked";
 		}

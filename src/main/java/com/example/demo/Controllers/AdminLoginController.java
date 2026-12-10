@@ -16,12 +16,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
-public class LoginController {
+public class AdminLoginController {
 
 	private final AdminRepository adminrepo;
 	private final PasswordService passwordService;
 
-	public LoginController(AdminRepository adminrepo, PasswordService passwordService) {
+	public AdminLoginController(AdminRepository adminrepo, PasswordService passwordService) {
 		this.adminrepo = adminrepo;
 		this.passwordService = passwordService;
 	}
@@ -33,12 +33,12 @@ public class LoginController {
 	}
 
 	@PostMapping("/admin-dashboard")
-	public String loginAdmin(@RequestParam String email, @RequestParam String username, @RequestParam String password,
-			HttpServletRequest request, Model model) {
+	public String loginAdmin(@RequestParam String email, @RequestParam(required = false) String username,
+			@RequestParam String password, HttpServletRequest request, Model model) {
 
 		Optional<Admin> opt = adminrepo.findByEmail(email);
 
-		if (opt.isEmpty() || !username.equals(opt.get().getUsername())
+		if (opt.isEmpty() || username == null || !username.equals(opt.get().getUsername())
 				|| !passwordService.matches(password, opt.get().getPassword())) {
 
 			Admin form = new Admin();
@@ -50,6 +50,7 @@ public class LoginController {
 		}
 
 		Admin admin = opt.get();
+		// BCrypt hash for accounts still stored in plain text
 		if (passwordService.needsUpgrade(admin.getPassword())) {
 			admin.setPassword(passwordService.hash(password));
 			adminrepo.save(admin);

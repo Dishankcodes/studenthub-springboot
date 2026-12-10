@@ -5,19 +5,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Student Dashboard | EduPlatform</title>
-
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link th:href="@{/css/student-style/student_sidebar.css}" rel="stylesheet">
+    
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         body {
@@ -40,6 +35,7 @@
         }
 
         /* HEADER */
+
         .detail-header {
             background: #fff;
             padding: 25px;
@@ -56,6 +52,7 @@
         }
 
         /* META */
+
         .meta {
             display: flex;
             gap: 20px;
@@ -63,6 +60,7 @@
         }
 
         /* SECTIONS */
+
         .detail-section {
             background: #fff;
             padding: 20px;
@@ -74,6 +72,7 @@
         }
 
         /* SKILLS */
+
         .skills span {
             background: #eee;
             padding: 6px 12px;
@@ -82,6 +81,7 @@
         }
 
         /* APPLY BOX */
+
         .apply-box {
             text-align: right;
         }
@@ -113,7 +113,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-
             opacity: 0;
             visibility: hidden;
             transition: 0.3s ease;
@@ -180,18 +179,147 @@
             color: #991b1b;
         }
 
-
-
         .hidden {
             display: none;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        .sidebar {
+            height: 100%;
+            position: fixed;
+            left: 0;
+            top: 0;
+        }
+
+        .apply-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+
+        .apply-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3);
+        }
+
+        .apply-box .apply-btn {
+            margin: 8px 6px 0 0;
+        }
+
+        .btn-course {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+        }
+
+        @media (max-width: 768px) {
+
+            /* ===== MAIN ===== */
+            .main {
+                margin-left: 0 !important;
+                padding: 14px;
+            }
+
+            .detail-container {
+                padding: 0;
+            }
+
+            /* ===== HEADER ===== */
+            .detail-header {
+                padding: 18px;
+            }
+
+            .detail-header h1 {
+                font-size: 20px;
+            }
+
+            .company {
+                font-size: 13px;
+            }
+
+            .meta {
+                flex-direction: column;
+                gap: 8px;
+                font-size: 13px;
+            }
+
+            .detail-section {
+                padding: 16px;
+            }
+
+            .detail-section h3 {
+                font-size: 16px;
+            }
+
+            /* ===== SKILLS ===== */
+            .skills {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .skills span {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+
+            .apply-box {
+                text-align: left;
+            }
+
+            .apply-btn {
+                width: 100%;
+                justify-content: center;
+                font-size: 13px;
+                padding: 10px;
+            }
+
+            .apply-box .apply-btn {
+                margin: 8px 0;
+            }
+
+            .form-group input,
+            textarea {
+                font-size: 13px;
+            }
+
+            .form-group+div {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .alert {
+                font-size: 13px;
+                padding: 12px;
+            }
+
+        }
+
+        .detail-container {
+            padding-bottom: 40px;
         }
     </style>
 </head>
 
 <body>
 
-    <!-- ===== SIDEBAR ===== -->
-    <div class="sidebar collapsed" id="sidebar">
+    <div class="sidebar" id="sidebar">
+        <button class="mobile-close" id="closeSidebar">
+            <i class="bi bi-x-lg"></i>
+        </button>
         <button class="toggle-btn" id="toggle">
             <i class="bi bi-chevron-right"></i>
         </button>
@@ -216,9 +344,11 @@
         <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
-
-    <!-- ===== TOPBAR ===== -->
+    <div class="overlay" id="overlay"></div>
     <div class="student-topbar">
+        <button id="mobileToggle" class="mobile-btn">
+            <i class="bi bi-list"></i>
+        </button>
         <span class="page-title">Internships</span>
         <div class="topbar-right">
             <div class="notif">
@@ -253,12 +383,10 @@
             <div th:if="${app != null and app.status.name() == 'TEST_SUBMITTED'}" class="alert"
                 style="background:#e0f2fe;color:#0369a1; margin-bottom:15px;">
 
-                ⏳ <b>Test Submitted Successfully!</b><br><br>
-
-                Your responses have been recorded.<br>
-                Please wait while our team evaluates your performance.<br><br>
-
-                👉 You will be notified once results are declared.
+                <i class="bi bi-check-circle"></i> <b>Test Submitted Successfully!</b><br><br> Your responses have been
+                recorded.
+                <br> Please wait while our team evaluates your performance.<br><br> 👉 You will be notified once results
+                are declared.
 
             </div>
             <div th:if="${error}" class="alert error" th:text="${error}"></div>
@@ -266,25 +394,23 @@
             <div th:if="${app != null and app.allowReattempt and app.status.name() == 'FAILED'}" class="alert"
                 style="background:#fef3c7;color:#92400e;">
 
-                🔁 You have been granted another attempt.<br>
-                Please try again carefully. This may be your final chance.
+                <i class="bi bi-arrow-repeat"></i> You have been granted another attempt.<br> Please try again
+                carefully. This may be your final chance.
 
             </div>
 
             <div th:if="${app != null and testAttempt != null and app.status.name() == 'FAILED'}" class="alert error">
 
-                ❌ <b>Assessment Result: Not Cleared</b><br><br>
-
-                You did not meet the required criteria for this internship.<br>
-
-                👉 We recommend improving your skills and trying again.<br><br>
+                <i class="bi bi-x-circle-fill"></i> <b>Assessment Result: Not Cleared</b><br><br> You did not meet the
+                required criteria for this internship.
+                <br> 👉 We recommend improving your skills and trying again.<br><br>
 
                 <a href="/student-course" class="apply-btn" style="background:#0ea5e9;">
-                    📚 View Recommended Courses
+                    <i class="bi bi-book"></i> View Recommended Courses
                 </a>
 
                 <a href="/student-internships" class="apply-btn" style="margin-left:10px;">
-                    💼 Explore Other Internships
+                    <i class="bi bi-briefcase"></i> Explore Other Internships
                 </a>
 
             </div>
@@ -316,17 +442,26 @@
             <!-- DESCRIPTION -->
             <div class="detail-section">
                 <h3>About the Internship</h3>
-                <p th:text="${internship.description}"></p>
+                <p th:if="${internship.description != null and internship.description != ''}"
+                    th:text="${internship.description}"></p>
+
+                <p th:if="${internship.description == null or internship.description == ''}" style="color:#666;">
+                    No detailed description provided. You can connect with the company for more information.
+                </p>
             </div>
 
-            <!-- RESPONSIBILITIES -->
             <div class="detail-section">
                 <h3>Responsibilities</h3>
-                <ul>
-                    <li>Develop REST APIs</li>
-                    <li>Work with databases</li>
-                    <li>Fix bugs and optimize code</li>
+
+                <ul th:if="${internship.responsibilities != null and internship.responsibilities != ''}">
+                    <li th:each="r : ${#strings.arraySplit(internship.responsibilities, '\n')}" th:text="${r}"></li>
                 </ul>
+
+                <!-- IF EMPTY -->
+                <p th:if="${internship.responsibilities == null or internship.responsibilities == ''}"
+                    style="color:#666;">
+                    Responsibilities are not specified. Please contact the company for more details.
+                </p>
             </div>
 
             <!-- SKILLS -->
@@ -346,21 +481,23 @@
                     <strong th:text="${internship.requiredCourse.title}"></strong>
                 </p>
 
-                <a th:href="@{'/student-course-details?courseId=' + ${internship.requiredCourse.courseId}}"
-                    class="apply-btn">
-                    Go to Course
-                </a>
+                <div style="margin-top:15px;">
+                    <a th:href="@{'/student-course-details?courseId=' + ${internship.requiredCourse.courseId}}"
+                        class="apply-btn btn-course">
+                        <i class="bi bi-arrow-right-circle"></i> Go to Course
+                    </a>
+                </div>
+
             </div>
             <div class="apply-box">
 
-                <!-- ================= NOT APPLIED ================= -->
                 <div th:if="${app == null}">
                     <div class="alert" style="background:#eef2ff;color:#3730a3;">
-                        📌 You haven’t applied yet. Complete your profile and apply now.
+                        <i class="bi bi-info-circle"></i> You haven’t applied yet. Complete your profile and apply now.
                     </div>
 
                     <button type="button" id="showApplyFormBtn" class="apply-btn">
-                        🚀 Apply Now
+                        <i class="bi bi-send"></i> Apply Now
                     </button>
 
                     <form id="applyForm" class="hidden" th:action="@{/student/apply}" method="post"
@@ -407,98 +544,87 @@
                     </form>
                 </div>
 
-
-                <!-- ================= APPLIED ================= -->
                 <div th:if="${app != null and app.status.name() == 'APPLIED'}">
                     <div class="alert" style="background:#fef3c7;color:#92400e;">
-                        ⏳ Your application is under review.
+                        <i class="bi bi-clock"></i> Your application is under review.
                     </div>
                 </div>
 
 
-                <!-- ================= ACCEPTED ================= -->
                 <div th:if="${app != null and app.status.name() == 'ACCEPTED'}">
 
                     <div class="alert success">
-                        🎉 Your application is accepted
+                        <i class="bi bi-award"></i> Your application is accepted
                         <!-- now u have to wait if your internship contains a internship test u will get
                         test option or contact your company for further process. -->
                     </div>
 
-                    <!-- TEST EXISTS -->
                     <div th:if="${test != null and test.active}">
 
-                        <!-- NOT STARTED -->
                         <div th:if="${testAttempt == null}">
                             <button onclick="startTestConfirm(this)" th:data-id="${internship.id}" class="apply-btn">
-                                ▶ Start Test
+                                <i class="bi bi-play-circle"></i> Start Test
                             </button>
                         </div>
 
                     </div>
 
-                    <!-- NO TEST -->
                     <div th:if="${test == null or !test.active}">
                         <div class="alert" style="background:#e0f2fe;color:#0369a1;">
-                            ⏳ No test required.<br>
-                            You will receive a call/email if selected.
+                            <i class="bi bi-info-circle"></i> No test required.<br> You will receive a call/email if
+                            selected.
                         </div>
                     </div>
 
                 </div>
 
 
-                <!-- ================= TEST IN PROGRESS ================= -->
                 <div th:if="${app != null and app.status.name() == 'TEST_PENDING'}">
                     <div class="alert" style="background:#e0f2fe;color:#0369a1;">
-                        📝 Your test is in progress or you already continue the test.
+                        <i class="bi bi-pencil"></i> Your test is in progress or you already continue the test.
                     </div>
                 </div>
 
 
-                <!-- ================= TEST SUBMITTED ================= -->
                 <div th:if="${app != null and app.status.name() == 'TEST_SUBMITTED'}">
                     <div class="alert" style="background:#e0f2fe;color:#0369a1;">
-                        ⏳ Test submitted. Waiting for evaluation.
+                        <i class="bi bi-clock"></i> Test submitted. Waiting for evaluation.
                     </div>
                 </div>
 
 
-                <!-- ================= PASSED ================= -->
                 <div th:if="${app != null and app.status.name() == 'PASSED'}">
 
                     <div class="alert success">
-                        🎉 You cleared the test now wait if you selected then u will get the offer letter and next
-                        information!
+                        <i class="bi bi-check-circle-fill"></i> You cleared the test now wait if you selected then u
+                        will get the offer letter and next information!
                     </div>
 
                 </div>
 
 
-                <!-- ================= FAILED ================= -->
                 <div th:if="${app != null and app.status.name() == 'FAILED'}">
 
                     <div class="alert error">
-                        ❌ You did not clear the test.
+                        <i class="bi bi-x-circle"></i> You did not clear the test.
                     </div>
 
                     <!-- REATTEMPT -->
                     <div th:if="${app.allowReattempt}">
                         <div class="alert" style="background:#fef3c7; color:#92400e;">
-                            <i class="bi bi-arrow-repeat"></i>
-                            You have been granted a re-attempt opportunity.<br>
+                            <i class="bi bi-arrow-repeat"></i> You have been granted a re-attempt opportunity.<br>
                             Please retry the assessment carefully. This may be your final chance.
                         </div>
 
                         <button onclick="startTestConfirm(this)" th:data-id="${internship.id}" class="apply-btn">
-                            🔁 Retry Test
+                            <i class="bi bi-arrow-repeat"></i> Retry Test
                         </button>
                     </div>
 
                     <!-- NO REATTEMPT -->
                     <div th:if="${!app.allowReattempt}">
                         <a href="/student-internships" class="apply-btn">
-                            💼 Explore Internships
+                            <i class="bi bi-briefcase"></i> Explore Internships
                         </a>
                     </div>
 
@@ -509,16 +635,12 @@
                 <div th:if="${app != null and app.status.name() == 'SELECTED'}">
 
                     <div class="alert success">
-                        🏆 You are selected!
+                        <i class="bi bi-award"></i> You are selected!
                     </div>
 
-                    <a th:href="@{'/student/offer-letter?appId=' + ${app.id}}" class="apply-btn"
-                        style="background:#0ea5e9;">
-                        📄 Offer Letter
-                    </a>
 
                     <a th:href="@{'/student/next-step?internshipId=' + ${internship.id}}" class="apply-btn">
-                        Next Step
+                        <i class="bi bi-arrow-right"></i> Next Step
                     </a>
 
                 </div>
@@ -527,15 +649,19 @@
                 <!-- ================= COMPLETED ================= -->
                 <div th:if="${app != null and app.status.name() == 'COMPLETED'}">
                     <div class="alert success">
-                        🎓 Internship completed successfully!
+                        <i class="bi bi-award"></i> Internship completed successfully!
                     </div>
+
+                    <a th:href="@{'/student/next-step?internshipId=' + ${internship.id}}" class="apply-btn">
+                        <i class="bi bi-arrow-right"></i> Next Step
+                    </a>
                 </div>
 
 
                 <!-- ================= REJECTED ================= -->
                 <div th:if="${app != null and app.status.name() == 'REJECTED'}">
                     <div class="alert error">
-                        ❌ Application rejected. Try again.
+                        <i class="bi bi-arrow-clockwise"></i> Application rejected. Try again.
                     </div>
 
                     <form th:action="@{/student/reapply}" method="post">
@@ -546,63 +672,122 @@
 
 
             </div>
-            <script>
-                document.addEventListener("DOMContentLoaded", function () {
+        </div>
+    </div>
 
-                    const showBtn = document.getElementById("showApplyFormBtn");
-                    const form = document.getElementById("applyForm");
-                    const cancelBtn = document.getElementById("cancelApply");
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
 
-                    if (showBtn && form) {
+            const showBtn = document.getElementById("showApplyFormBtn");
+            const form = document.getElementById("applyForm");
+            const cancelBtn = document.getElementById("cancelApply");
 
-                        showBtn.addEventListener("click", () => {
-                            form.classList.remove("hidden");
-                            showBtn.style.display = "none";
-                        });
+            if (showBtn && form) {
 
-                        cancelBtn?.addEventListener("click", () => {
-                            form.classList.add("hidden");
-                            showBtn.style.display = "inline-block";
-                        });
-                    }
-
+                showBtn.addEventListener("click", () => {
+                    form.classList.remove("hidden");
+                    showBtn.style.display = "none";
                 });
-            </script>
-            <script>
 
+                cancelBtn?.addEventListener("click", () => {
+                    form.classList.add("hidden");
+                    showBtn.style.display = "inline-block";
+                });
+            }
 
-                function startTestConfirm(btn) {
+        });
+    </script>
+    <script>
+        function startTestConfirm(btn) {
 
-                    let id = btn.getAttribute("data-id");
+            let id = btn.getAttribute("data-id");
 
-                    let confirmBox = confirm(
-                        "⚠️ IMPORTANT INSTRUCTIONS\n\n" +
-                        "• This test is time-based\n" +
-                        "• Do NOT refresh the page\n" +
-                        "• Switching tabs may be tracked\n" +
-                        "• No cheating allowed\n\n" +
-                        "Are you sure you want to start?"
-                    );
+            let confirmBox = confirm(
+                "⚠️ IMPORTANT INSTRUCTIONS\n\n" +
+                "• This test is time-based\n" +
+                "• Do NOT refresh the page\n" +
+                "• Switching tabs may be tracked\n" +
+                "• No cheating allowed\n\n" +
+                "Are you sure you want to start?"
+            );
 
-                    if (confirmBox) {
+            if (confirmBox) {
 
-                        // 🔥 START TIMER HERE (NOT IN TEST PAGE)
-                        localStorage.setItem("examStart", Date.now());
-                        localStorage.setItem("examActive", "true");
+                localStorage.setItem("examStart", Date.now());
+                localStorage.setItem("examActive", "true");
 
-                        window.location.href = "/student/test/start?internshipId=" + id;
+                window.location.href = "/student/test/start?internshipId=" + id;
+            }
+        }
+    </script>
+    <script th:inline="javascript">
+        function importProfile() {
+            document.getElementById("fullName").value = /*[[${loggedStudent.fullname}]]*/ "";
+            document.getElementById("email").value = /*[[${loggedStudent.email}]]*/ "";
+            document.getElementById("phone").value = "";
+        }
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            const sidebar = document.getElementById("sidebar");
+            const toggle = document.getElementById("toggle"); // desktop
+            const mobileToggle = document.getElementById("mobileToggle"); // mobile
+            const closeBtn = document.getElementById("closeSidebar");
+            const overlay = document.getElementById("overlay");
+            const icon = toggle ? toggle.querySelector("i") : null;
+
+            if (window.innerWidth > 768) {
+                sidebar.classList.add("collapsed");
+            } else {
+                sidebar.classList.remove("collapsed");
+                sidebar.classList.remove("mobile-show");
+            }
+
+            if (toggle) {
+                toggle.addEventListener("click", () => {
+                    if (window.innerWidth > 768) {
+                        sidebar.classList.toggle("collapsed");
+
+                        if (icon) {
+                            icon.classList.toggle("bi-chevron-right");
+                            icon.classList.toggle("bi-chevron-left");
+                        }
                     }
-                }
+                });
+            }
 
+            if (mobileToggle) {
+                mobileToggle.addEventListener("click", () => {
+                    sidebar.classList.add("mobile-show");
+                    overlay.classList.add("show");
+                });
+            }
 
-            </script>
-            <script th:inline="javascript">
-                function importProfile() {
-                    document.getElementById("fullName").value = /*[[${loggedStudent.fullname}]]*/ "";
-                    document.getElementById("email").value = /*[[${loggedStudent.email}]]*/ "";
-                    document.getElementById("phone").value = "";
-                }
-            </script>
+            function closeSidebar() {
+                sidebar.classList.remove("mobile-show");
+                overlay.classList.remove("show");
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener("click", closeSidebar);
+            }
+
+            if (overlay) {
+                overlay.addEventListener("click", closeSidebar);
+            }
+
+            document.querySelectorAll(".sidebar a").forEach(link => {
+                link.addEventListener("click", () => {
+                    if (window.innerWidth <= 768) {
+                        closeSidebar();
+                    }
+                });
+            });
+
+        });
+
+    </script>
 </body>
 
 </html>
