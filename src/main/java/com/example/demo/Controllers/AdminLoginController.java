@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.demo.Service.PasswordService;
+import com.example.demo.security.LoginRateLimiter;
 import com.example.demo.entity.Admin;
 import com.example.demo.repository.AdminRepository;
 
@@ -20,10 +21,13 @@ public class AdminLoginController {
 
 	private final AdminRepository adminrepo;
 	private final PasswordService passwordService;
+	private final LoginRateLimiter rateLimiter;
 
-	public AdminLoginController(AdminRepository adminrepo, PasswordService passwordService) {
+	public AdminLoginController(AdminRepository adminrepo, PasswordService passwordService,
+			LoginRateLimiter rateLimiter) {
 		this.adminrepo = adminrepo;
 		this.passwordService = passwordService;
+		this.rateLimiter = rateLimiter;
 	}
 
 	@GetMapping("/admin-login")
@@ -36,11 +40,23 @@ public class AdminLoginController {
 	public String loginAdmin(@RequestParam String email, @RequestParam(required = false) String username,
 			@RequestParam String password, HttpServletRequest request, Model model) {
 
+		String rlKey = rateLimiter.clientKey(request);
+		long wait = rateLimiter.blockedForSeconds(rlKey);
+		if (wait > 0) {
+			Admin form = new Admin();
+			form.setEmail(email);
+			form.setUsername(username);
+			model.addAttribute("admin", form);
+			model.addAttribute("error", LoginRateLimiter.waitMessage(wait));
+			return "admin-login";
+		}
+
 		Optional<Admin> opt = adminrepo.findByEmail(email);
 
 		if (opt.isEmpty() || username == null || !username.equals(opt.get().getUsername())
 				|| !passwordService.matches(password, opt.get().getPassword())) {
 
+			rateLimiter.recordFailure(rlKey);
 			Admin form = new Admin();
 			form.setEmail(email);
 			form.setUsername(username);
@@ -48,6 +64,8 @@ public class AdminLoginController {
 			model.addAttribute("error", "Admin not found or Invalid Password ");
 			return "admin-login";
 		}
+
+		rateLimiter.reset(rlKey);
 
 		Admin admin = opt.get();
 		// BCrypt hash for accounts still stored in plain text

@@ -3,8 +3,10 @@ package com.example.demo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.containsString;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +87,21 @@ class SecurityAccessTests {
 		mvc.perform(post("/student-dashboard").param("email", "a@b.c").param("password", "x")
 				.header("Origin", "https://evil.example").header("Host", "localhost"))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void repeatedFailedLoginsAreRateLimited() throws Exception {
+		// Unique forwarded IP so this test's failures don't affect other tests (which use 127.0.0.1).
+		String ip = "203.0.113.77";
+		for (int i = 0; i < 5; i++) {
+			mvc.perform(post("/student-dashboard").header("X-Forwarded-For", ip)
+					.param("email", "nobody@example.com").param("password", "wrong-" + i))
+					.andExpect(model().attribute("loginError", "Invalid email or password"));
+		}
+		// The 6th attempt from that IP is locked out, even with a different (still wrong) password.
+		mvc.perform(post("/student-dashboard").header("X-Forwarded-For", ip)
+				.param("email", "nobody@example.com").param("password", "wrong-again"))
+				.andExpect(model().attribute("loginError", containsString("Too many attempts")));
 	}
 
 	@Test

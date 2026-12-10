@@ -12,6 +12,7 @@ import com.example.demo.Service.EmailService;
 import com.example.demo.entity.Teacher;
 import com.example.demo.enums.TeacherStatus;
 import com.example.demo.repository.TeacherRepository;
+import com.example.demo.security.LoginRateLimiter;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -27,10 +28,12 @@ public class TeacherOTPController {
 	private final SecureRandom random = new SecureRandom();
 	private final EmailService mailService;
 	private final TeacherRepository teacherRepo;
+	private final LoginRateLimiter rateLimiter;
 
-	public TeacherOTPController(EmailService mailService, TeacherRepository teacherRepo) {
+	public TeacherOTPController(EmailService mailService, TeacherRepository teacherRepo, LoginRateLimiter rateLimiter) {
 		this.mailService = mailService;
 		this.teacherRepo = teacherRepo;
+		this.rateLimiter = rateLimiter;
 	}
 
 	private String generateOtp() {
@@ -55,7 +58,18 @@ public class TeacherOTPController {
 	}
 
 	@PostMapping("/teacher-send-otp")
-	public String sendOtp(@RequestParam String email, HttpSession session, RedirectAttributes redirectAttributes) {
+	public String sendOtp(@RequestParam String email, HttpSession session, HttpServletRequest request,
+			RedirectAttributes redirectAttributes) {
+
+		// Throttle OTP sends per client so the endpoint can't be used to spam a teacher's
+		// inbox or to enumerate which emails are registered.
+		String rlKey = "otp-send:" + rateLimiter.clientKey(request);
+		long wait = rateLimiter.blockedForSeconds(rlKey);
+		if (wait > 0) {
+			redirectAttributes.addFlashAttribute("error", LoginRateLimiter.waitMessage(wait));
+			return "redirect:/teacher-auth";
+		}
+		rateLimiter.recordFailure(rlKey);
 
 		Teacher teacher = teacherRepo.findByemail(email.trim());
 		if (teacher == null) {
