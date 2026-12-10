@@ -57,6 +57,32 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    // ================= EMAIL VERIFICATION =================
+    @Async
+    public void sendVerificationCode(String toEmail, String name, String code) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(toEmail);
+        message.setSubject("Confirm your EduPlatform email");
+
+        message.setText(
+                "Dear " + safe(name) + ",\n\n" +
+
+                "Welcome to EduPlatform! To finish creating your student account, enter this code:\n\n" +
+
+                "Your verification code is: " + code + "\n\n" +
+
+                "The code is valid for 30 minutes.\n\n" +
+
+                "If you did not sign up, ignore this email and no account will be activated.\n\n" +
+
+                "Best Regards,\nEduPlatform Team"
+        );
+
+        sendQuietly(message);
+    }
+
     // ================= PASSWORD RESET =================
     /**
      * Sent in the background so the forgot-password page answers in the same

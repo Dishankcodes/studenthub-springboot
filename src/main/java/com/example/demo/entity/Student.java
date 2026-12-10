@@ -44,6 +44,12 @@ public class Student {
 
 	private String profileImage; // image path
 
+	/**
+	 * FALSE until the student enters the code mailed at sign-up. NULL for accounts
+	 * created before verification existed; those are treated as verified.
+	 */
+	private Boolean emailVerified;
+
 	// 🔥 Enrollments
 	@OneToMany(mappedBy = "student", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Enrollment> enrollments = new ArrayList<>();
@@ -145,4 +151,17 @@ public class Student {
 		return password;
 	}
 
+
+	public Boolean getEmailVerified() {
+		return emailVerified;
+	}
+
+	public void setEmailVerified(Boolean emailVerified) {
+		this.emailVerified = emailVerified;
+	}
+
+	/** True unless the account still waits for its sign-up email to be confirmed. */
+	public boolean isEmailConfirmed() {
+		return !Boolean.FALSE.equals(emailVerified);
+	}
 }

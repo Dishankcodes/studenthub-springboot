@@ -15,10 +15,13 @@ public class WebConfig implements WebMvcConfigurer {
 
 	private final FileStorageService storage;
 	private final AuthInterceptor authInterceptor;
+	private final AdminAuditInterceptor auditInterceptor;
 
-	public WebConfig(FileStorageService storage, AuthInterceptor authInterceptor) {
+	public WebConfig(FileStorageService storage, AuthInterceptor authInterceptor,
+			AdminAuditInterceptor auditInterceptor) {
 		this.storage = storage;
 		this.authInterceptor = authInterceptor;
+		this.auditInterceptor = auditInterceptor;
 	}
 
 	@Override
@@ -32,5 +35,7 @@ public class WebConfig implements WebMvcConfigurer {
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
 		registry.addInterceptor(authInterceptor).addPathPatterns("/**");
+		// after the login check, so only requests that got through are audited
+		registry.addInterceptor(auditInterceptor).addPathPatterns("/**");
 	}
 }

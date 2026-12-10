@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirm your email | EduPlatform</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/student-style/reset-password.css}">
+</head>
+
+<body>
+    <header class="main-header">
+        EduPlatform
+        <a th:href="@{/index}" class="home-btn"><i class="bi bi-house-door-fill"></i> Home</a>
+    </header>
+
+    <main class="reset-wrap">
+        <div class="reset-card">
+            <form th:action="@{/student-verify-email}" method="post">
+                <div class="reset-icon"><i class="bi bi-envelope-check"></i></div>
+                <h1>Confirm your email</h1>
+                <p class="lead" th:if="${param.pending}">Your account isn't confirmed yet. We sent a code to
+                    <strong th:text="${maskedEmail}">r***@example.com</strong>.</p>
+                <p class="lead" th:unless="${param.pending}">We sent a 6-digit code to
+                    <strong th:text="${maskedEmail}">r***@example.com</strong>. Enter it to activate your account.</p>
+
+                <p th:if="${error}" class="msg msg-error" role="alert" th:text="${error}"></p>
+                <p th:if="${info}" class="msg msg-info" role="status" th:text="${info}"></p>
+
+                <label for="code">6-digit code</label>
+                <div class="input-field">
+                    <i class="bi bi-123"></i>
+                    <input type="text" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                        autocomplete="one-time-code" placeholder="000000" required autofocus>
+                </div>
+
+                <button type="submit" class="btn-primary">Confirm email</button>
+            </form>
+
+            <form th:action="@{/student-verify-email/resend}" method="post" class="foot">
+                Didn't get it? Check spam, or
+                <button type="submit" class="link-btn">send a new code</button>.
+            </form>
+            <p class="foot"><a th:href="@{/student-login}"><i class="bi bi-arrow-left"></i> Back to sign in</a></p>
+        </div>
+    </main>
+</body>
+
+</html>

@@ -130,9 +130,12 @@ class SecurityAccessTests {
 		assertThat(attacker.getStudid()).isNotEqualTo(victim.getStudid());
 		assertThat(attacker.getPassword()).startsWith("$2").isNotEqualTo("attacker-pass");
 
+		// a new account must confirm its email before the first sign-in
+		assertThat(attacker.getEmailVerified()).isFalse();
 		MockHttpSession session = new MockHttpSession();
 		mvc.perform(post("/student-dashboard").session(session).param("email", "attacker@example.com")
-				.param("password", "attacker-pass")).andExpect(redirectedUrl("/student-dashboard"));
+				.param("password", "attacker-pass")).andExpect(redirectedUrl("/student-verify-email?pending"));
+		assertThat(session.getAttribute("studentId")).isNull();
 	}
 
 	@Test

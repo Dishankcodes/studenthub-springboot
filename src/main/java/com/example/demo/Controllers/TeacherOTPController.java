@@ -47,6 +47,7 @@ public class TeacherOTPController {
 		session.removeAttribute("OTP_EMAIL");
 		session.removeAttribute("OTP_ATTEMPTS");
 		session.removeAttribute("OTP_SENDS");
+		session.removeAttribute("OTP_UNKNOWN");
 	}
 
 	@GetMapping("/teacher-otp")
@@ -76,9 +77,21 @@ public class TeacherOTPController {
 			teacher = teacherRepo.findByemail(email.trim().toLowerCase());
 		}
 		if (teacher == null) {
-			redirectAttributes.addFlashAttribute("error", "Email not registered");
-			return "redirect:/teacher-auth";
+			// Answer exactly as for a real account, so this form can't be used to find out
+			// which emails are registered. A code is kept in the session but never mailed,
+			// so it cannot be entered.
+			long now = System.currentTimeMillis();
+			session.setAttribute("OTP", generateOtp());
+			session.setAttribute("OTP_EMAIL", email.trim().toLowerCase());
+			session.setAttribute("OTP_TIME", now);
+			session.setAttribute("OTP_LAST_SENT", now);
+			session.setAttribute("OTP_ATTEMPTS", 0);
+			session.setAttribute("OTP_SENDS", 1);
+			session.setAttribute("OTP_UNKNOWN", true);
+			redirectAttributes.addFlashAttribute("otpSent", true);
+			return "redirect:/teacher-otp";
 		}
+		session.removeAttribute("OTP_UNKNOWN");
 		if (teacher.getStatus() != null && teacher.getStatus() != TeacherStatus.ACTIVE) {
 			redirectAttributes.addFlashAttribute("error", "Your account is " + teacher.getStatus().name().toLowerCase()
 					+ ". Please contact the admin.");
@@ -147,9 +160,9 @@ public class TeacherOTPController {
 
 		String email = (String) session.getAttribute("OTP_EMAIL");
 		Teacher teacher = teacherRepo.findByemail(email);
-		if (teacher == null) {
+		if (teacher == null || Boolean.TRUE.equals(session.getAttribute("OTP_UNKNOWN"))) {
 			clearOtp(session);
-			redirectAttributes.addFlashAttribute("error", "Teacher not found");
+			redirectAttributes.addFlashAttribute("error", "Invalid OTP. Please log in again.");
 			return "redirect:/teacher-auth";
 		}
 
@@ -193,6 +206,12 @@ public class TeacherOTPController {
 		session.setAttribute("OTP_LAST_SENT", now);
 		session.setAttribute("OTP_ATTEMPTS", 0);
 		session.setAttribute("OTP_SENDS", sends + 1);
+
+		if (Boolean.TRUE.equals(session.getAttribute("OTP_UNKNOWN"))) {
+			// not a registered teacher: behave the same, but mail nothing
+			redirectAttributes.addFlashAttribute("otpResent", true);
+			return "redirect:/teacher-otp";
+		}
 
 		try {
 			mailService.sendOtp(email, newOtp);
