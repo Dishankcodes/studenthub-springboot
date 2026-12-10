@@ -1,31 +1,33 @@
 package com.example.demo.Controllers;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.example.demo.Service.PasswordService;
 import com.example.demo.entity.Student;
 import com.example.demo.repository.StudentRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
-import jakarta.validation.Valid;
 
 @Controller
 public class StudentLogin {
 
 	private final StudentRepository repo;
+	private final PasswordService passwordService;
 
-	public StudentLogin(StudentRepository repo) {
+	public StudentLogin(StudentRepository repo, PasswordService passwordService) {
 		this.repo = repo;
+		this.passwordService = passwordService;
 	}
 
-	
 	@GetMapping("/student-login")
 	public String student_login(Model model, @RequestParam(required = false) String success) {
 
@@ -38,39 +40,70 @@ public class StudentLogin {
 	}
 
 	@PostMapping("/student-login")
-	public String registerStudent(@ModelAttribute Student student, Model model) {
+	public String registerStudent(@ModelAttribute("student") Student form, Model model) {
 
-		if (repo.existsByEmail(student.getEmail())) {
-			model.addAttribute("signupError", "Email already registered");
-			model.addAttribute("student", student);
+		String email = form.getEmail() == null ? "" : form.getEmail().trim().toLowerCase();
+
+		if (email.isEmpty() || form.getPassword() == null || form.getPassword().length() < 6) {
+			model.addAttribute("signupError", "Enter a valid email and a password of at least 6 characters");
+			form.setPassword(null);
 			return "student-login";
 		}
 
-//		if (result.hasErrors()) {
-//			return "student-login";
-//		}
+		if (repo.existsByEmail(email)) {
+			model.addAttribute("signupError", "Email already registered");
+			form.setPassword(null);
+			return "student-login";
+		}
+
+		// Copy only the fields a visitor may set. Binding straight into the entity
+		// would let a request send "studid=5" and overwrite another account.
+		Student student = new Student();
+		student.setFullname(form.getFullname());
+		student.setCollege(form.getCollege());
+		student.setDegree(form.getDegree());
+		student.setInterests(form.getInterests() == null ? "" : form.getInterests());
+		student.setEmail(email);
+		student.setPassword(passwordService.hash(form.getPassword()));
+		student.setJoinedOn(LocalDate.now());
 
 		repo.save(student);
-		return "redirect:/student-login";
+		return "redirect:/student-login?success";
 	}
 
 	// ================== LOGIN ==================
 	@PostMapping("/student-dashboard")
 	public String loginStudent(@RequestParam String email, @RequestParam String password, Model model,
-			HttpSession session) {
-		Optional<Student> opt = repo.findByEmail(email);
+			HttpServletRequest request) {
+		Optional<Student> opt = repo.findByEmail(email.trim().toLowerCase());
+		if (opt.isEmpty()) {
+			opt = repo.findByEmail(email.trim()); // accounts created before emails were lower-cased
+		}
 
-		if (opt.isEmpty() || !password.equals(opt.get().getPassword())) {
+		if (opt.isEmpty() || !passwordService.matches(password, opt.get().getPassword())) {
 			model.addAttribute("loginError", "Invalid email or password");
 			model.addAttribute("student", new Student());
 			return "student-login";
 		}
 
-		
-		session.setAttribute("studentId", opt.get().getStudid()); 
-		session.setAttribute("studentEmail", opt.get().getEmail());
+		Student student = opt.get();
+		if (passwordService.needsUpgrade(student.getPassword())) {
+			student.setPassword(passwordService.hash(password));
+			repo.save(student);
+		}
+
+		HttpSession session = request.getSession(true);
+		request.changeSessionId(); // prevent session fixation
+		session.setAttribute("studentId", student.getStudid());
+		session.setAttribute("studentEmail", student.getEmail());
 
 		return "redirect:/student-dashboard";
+	}
+
+	@GetMapping("/student-logout")
+	public String logout(HttpSession session) {
+		session.invalidate();
+		return "redirect:/student-login";
 	}
 
 }

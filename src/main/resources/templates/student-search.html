@@ -451,11 +451,17 @@
             clearTimeout(timeout);
 
             timeout = setTimeout(() => {
-                fetch(`/student-search-ajax?keyword=${input.value}`)
+                fetch(`/student-search-ajax?keyword=${encodeURIComponent(input.value)}`)
                     .then(res => res.json())
                     .then(data => render(data));
             }, 300);
         });
+
+        function esc(v) {
+            return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[c]);
+        }
 
         function render(users) {
 
@@ -477,7 +483,7 @@
                 if (u.status === "FOLLOW") {
                     action = `
                 <form method="post" action="/connection/send">
-                    <input type="hidden" name="receiverId" value="${u.id}">
+                    <input type="hidden" name="receiverId" value="${esc(u.id)}">
                     <button class="btn btn-connect">
                         <i class="bi bi-person-plus"></i> Connect
                     </button>
@@ -493,7 +499,7 @@
                 }
 
                 if (u.status === "CHAT") {
-                    action = `<a href="/student-chat?userId=${u.id}" class="btn btn-chat">
+                    action = `<a href="/student-chat?userId=${esc(u.id)}" class="btn btn-chat">
                         <i class="bi bi-chat"></i> Message
                       </a>`;
                 }
@@ -503,16 +509,16 @@
                     : `<span class="badge teacher-badge">Teacher</span>`;
 
                 const profileClick = u.type === "STUDENT"
-                    ? `onclick="window.location.href='/student-profile-view?id=${u.refId}'"`
+                    ? `onclick="window.location.href='/student-profile-view?id=${encodeURIComponent(u.refId)}'"`
                     : "";
 
                 container.innerHTML += `
             <div class="user-card" ${profileClick}>
-                <img src="${u.image || '/images/default.jpg'}">
+                <img src="${esc(u.image || '/images/default.jpg')}">
 
                 <div class="user-info">
                     <div class="user-name">
-                        ${u.name}
+                        ${esc(u.name)}
                         ${badge}
                     </div>
                 </div>

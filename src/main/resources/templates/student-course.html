@@ -529,6 +529,8 @@
     </div>
 
     <div class="main">
+		<div th:if="${error}" th:text="${error}"
+			style="margin:16px 30px;padding:12px 14px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:600;"></div>
         <div class="container">
             <div class="filters">
 

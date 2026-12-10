@@ -504,26 +504,40 @@
                                                     <option value="D" th:selected="${q.correctOption=='D'}">Option
                                                         D</option>
                                                 </select>
-                                                <a th:href="@{/teacher/quiz/question/delete(questionId=${lesson.quiz.questions[0].questionId},lessonId=${lesson.lessonId})}"
-                                                    class="btn btn-outline"
+                                                <!-- submits the separate POST form below (forms cannot be nested) -->
+                                                <button type="submit" class="btn btn-outline"
+                                                    th:attr="form=${'quiz-del-' + q.questionId}"
                                                     onclick="return confirm('Delete this question?')"> 🗑
-                                                    Delete Question </a>
+                                                    Delete Question </button>
                                             </div>
                                         </div>
                                         <div class="quiz-action-bar">
                                             <button class="btn btn-primary">💾 Save Quiz</button>
 
-                                            <a th:href="@{/teacher/quiz/question/add(lessonId=${lesson.lessonId})}"
-                                                class="btn btn-outline"> ➕ Add Question </a>
-
-                                            <input type="hidden" name="lessonId" th:value="${lesson.lessonId}" />
+                                            <button type="submit" class="btn btn-outline"
+                                                th:attr="form=${'quiz-add-' + lesson.lessonId}"> ➕ Add Question </button>
 
                                             <button type="submit" class="btn btn-outline btn-danger"
                                                 th:formaction="@{/teacher/lesson/delete}" formmethod="post"
+                                                formnovalidate
                                                 onclick="return confirm('Delete entire lesson?')">
                                                 🗑 Delete Lesson</button>
                                         </div>
                                     </form>
+
+                                    <!-- state-changing quiz actions are POST-only -->
+                                    <form th:id="${'quiz-add-' + lesson.lessonId}" th:action="@{/teacher/quiz/question/add}"
+                                        method="post" style="display: none">
+                                        <input type="hidden" name="lessonId" th:value="${lesson.lessonId}" />
+                                    </form>
+                                    <th:block th:if="${lesson.quiz != null}">
+                                        <form th:each="q : ${lesson.quiz.questions}"
+                                            th:id="${'quiz-del-' + q.questionId}"
+                                            th:action="@{/teacher/quiz/question/delete}" method="post"
+                                            style="display: none">
+                                            <input type="hidden" name="questionId" th:value="${q.questionId}" />
+                                        </form>
+                                    </th:block>
                                 </div>
                             </div>
                         </div>

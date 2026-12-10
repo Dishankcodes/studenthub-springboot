@@ -144,6 +144,55 @@ EduPlatform/
 
 ---
 
+## ⚙️ Setup & Development
+
+### Run locally
+
+1. Install Java 21+ and MySQL, and create a database `eduplatform`.
+2. Set the environment variables (see `.env.example`). Never put real passwords in `application.properties`.
+
+   ```powershell
+   $env:DB_URL="jdbc:mysql://localhost:3306/eduplatform"
+   $env:DB_USER="root"
+   $env:DB_PASS="your-db-password"
+   $env:MAIL_USER="your-gmail@gmail.com"
+   $env:MAIL_PASS="your-gmail-app-password"
+   $env:ADMIN_EMAIL="you@example.com"      # first admin account
+   $env:ADMIN_PASSWORD="a-strong-password" # min 8 characters
+   ```
+
+   Or copy `.env.example` to `.env` in the project root and fill it in; the app reads it automatically (it is git-ignored).
+
+   The first admin account is created on startup only when `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set and no admin with that email exists yet.
+
+3. Start the app (or run `EduPlatformApplication` from Eclipse/IntelliJ): `./mvnw spring-boot:run` and open http://localhost:8082
+
+### Tests
+
+`./mvnw test` runs against an in-memory H2 database, so no MySQL is needed. The tests cover:
+
+- that the app starts and the schema builds,
+- access control,
+- password hashing,
+- upload safety,
+- that every main page renders for each role.
+
+### Docker
+
+```powershell
+docker build -t eduplatform .
+docker run -p 8082:8082 -e DB_URL=... -e DB_USER=... -e DB_PASS=... -e MAIL_USER=... -e MAIL_PASS=... -v eduplatform-uploads:/data/uploads eduplatform
+```
+
+### Security notes
+
+- Login and roles are enforced centrally in `config/AuthInterceptor`. Pages are matched by URL prefix: `/admin*` and `/manage-*` for admins, `/teacher*` for teachers, `/student*`, `/chat/` and `/connection/` for students.
+- Passwords are hashed with BCrypt. Old plain-text passwords still work and are upgraded automatically on the next login.
+- Uploads go through `Service/FileStorageService`, which checks file types and cleans up file names. Private folders such as lesson videos, resumes and certificates are access-checked.
+- Cross-site POSTs are blocked by `config/SameOriginFilter` and the SameSite session cookie.
+
+---
+
 ## 🤝 Contribution
 
 Contributions are welcome!

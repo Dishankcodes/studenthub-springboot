@@ -11,6 +11,8 @@ import com.example.demo.entity.CourseModule;
 import com.example.demo.repository.CourseModuleRepository;
 import com.example.demo.repository.CourseRepository;
 
+import jakarta.servlet.http.HttpSession;
+
 @Controller
 public class TeacherModuleController {
 
@@ -20,16 +22,35 @@ public class TeacherModuleController {
 	@Autowired
 	private CourseModuleRepository moduleRepo;
 
+	private static boolean ownsCourse(Course course, HttpSession session) {
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		return teacherId != null && course != null && course.getTeacher() != null
+				&& teacherId.equals(course.getTeacher().getTeacherId());
+	}
 
+	/** Returns the module only if its course belongs to the logged-in teacher, otherwise null. */
+	private CourseModule ownedModule(Integer moduleId, HttpSession session) {
+		if (moduleId == null) {
+			return null;
+		}
+		CourseModule module = moduleRepo.findById(moduleId).orElse(null);
+		return module != null && ownsCourse(module.getCourse(), session) ? module : null;
+	}
+
+	// ADD MODULE
 	@PostMapping("/teacher/module/add")
-	public String addModule(@RequestParam Integer courseId, @RequestParam String title, RedirectAttributes ra) {
-		Course course = courseRepo.findById(courseId).orElseThrow();
+	public String addModule(@RequestParam Integer courseId, @RequestParam String title, RedirectAttributes ra,
+			HttpSession session) {
+		Course course = courseRepo.findById(courseId).orElse(null);
+		if (!ownsCourse(course, session)) {
+			return "redirect:/teacher-course";
+		}
 
 		CourseModule module = new CourseModule();
 		module.setTitle(title);
 		module.setCourse(course);
 
-	
+		// SET POSITION
 		int position = course.getModules().size() + 1;
 		module.setPosition(position);
 
@@ -40,10 +61,11 @@ public class TeacherModuleController {
 				+ "&msg=module_added" + "#module-" + module.getModuleId();
 	}
 
-	
+	// UPDATE MODULE
 	@PostMapping("/teacher/module/update")
-	public String updateModule(@RequestParam Integer moduleId, @RequestParam String title, RedirectAttributes ra) {
-		CourseModule module = moduleRepo.findById(moduleId).orElse(null);
+	public String updateModule(@RequestParam Integer moduleId, @RequestParam String title, RedirectAttributes ra,
+			HttpSession session) {
+		CourseModule module = ownedModule(moduleId, session);
 		if (module == null) {
 			return "redirect:/teacher-course";
 		}
@@ -56,9 +78,10 @@ public class TeacherModuleController {
 				+ module.getModuleId() + "&msg=module_updated" + "#module-" + module.getModuleId();
 	}
 
+	// DELETE MODULE
 	@PostMapping("/teacher/module/delete")
-	public String deleteModule(@RequestParam Integer moduleId, RedirectAttributes ra) {
-		CourseModule module = moduleRepo.findById(moduleId).orElse(null);
+	public String deleteModule(@RequestParam Integer moduleId, RedirectAttributes ra, HttpSession session) {
+		CourseModule module = ownedModule(moduleId, session);
 		if (module == null) {
 			return "redirect:/teacher-course";
 		}

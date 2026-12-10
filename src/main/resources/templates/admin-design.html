@@ -576,6 +576,8 @@
     <div class="container">
 
         <div class="page-title">Certificate Design</div>
+        <div th:if="${success}" style="margin:10px 0;padding:10px 14px;border-radius:8px;background:#dcfce7;color:#166534;" th:text="${success}"></div>
+        <div th:if="${error}" style="margin:10px 0;padding:10px 14px;border-radius:8px;background:#fee2e2;color:#991b1b;" th:text="${error}"></div>
         <div class="page-subtitle">
             Create, preview, and activate certificate templates for students
         </div>

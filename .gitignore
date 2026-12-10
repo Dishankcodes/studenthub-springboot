@@ -34,3 +34,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local secrets
+.env
+
+# Eclipse workspace data (never commit: contains browser cookies/logins)
+.metadata/

@@ -170,6 +170,8 @@
 				<i class="bi bi-clock-history"></i>Under review. Auto-approval in progress.
 			</div>
 
+			<div th:if="${uploadError}" class="info status-rejected" th:text="${uploadError}"></div>
+
 			<div th:if="${param.success == 'created'}" class="alert success">
 				<i class="bi bi-check-circle-fill"></i> Announcement created successfully!
 			</div>

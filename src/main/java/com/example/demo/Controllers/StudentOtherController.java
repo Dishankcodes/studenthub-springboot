@@ -1,7 +1,7 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.InternshipCertificate;
@@ -39,16 +40,22 @@ public class StudentOtherController {
 	@Autowired
 	private InternshipRepository internshipRepo;
 
+	@Autowired
+	private FileStorageService storage;
+
 	
 	
 	
 	@GetMapping("/student/next-step")
-	public String nextStep(@RequestParam Integer internshipId, Model model, HttpSession session) {
+	public String nextStep(@RequestParam(required = false) Integer internshipId, Model model, HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null) {
 			return "redirect:/student-login";
+		}
+		if (internshipId == null) {
+			return "redirect:/student-internships";
 		}
 
 		Internships internship = internshipRepo.findById(internshipId).orElse(null);
@@ -67,14 +74,21 @@ public class StudentOtherController {
 	}
 
 	@PostMapping("/student/reapply")
-	public String reapply(@RequestParam Integer internshipId, HttpSession session) {
+	public String reapply(@RequestParam(required = false) Integer internshipId, HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
+		if (studentId == null) {
+			return "redirect:/student-login";
+		}
+		if (internshipId == null) {
+			return "redirect:/student-internships";
+		}
 
 		InternshipApplication app = applicationRepo.findByStudent_StudidAndInternship_Id(studentId, internshipId)
 				.orElse(null);
 
-		if (app != null) {
+		// only a rejected application can be re-submitted
+		if (app != null && app.getStatus() == ApplicationStatus.REJECTED) {
 			app.setStatus(ApplicationStatus.APPLIED);
 			app.setAllowReattempt(false);
 			applicationRepo.save(app);
@@ -88,6 +102,10 @@ public class StudentOtherController {
 			HttpServletResponse response) throws Exception {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
+		if (studentId == null) {
+			response.sendRedirect("/student-login");
+			return;
+		}
 
 		InternshipCertificate cert = internshipCertRepo.findByStudentStudidAndInternshipId(studentId, internshipId)
 				.orElse(null);
@@ -96,22 +114,33 @@ public class StudentOtherController {
 			response.sendError(404, "Certificate not found");
 			return;
 		}
-		File file = new File(System.getProperty("user.dir") + "/" + cert.getPdfPath());
-
-		response.setContentType("application/pdf");
-		String studentName = cert.getStudent().getFullname().replaceAll("[^a-zA-Z0-9 ]", "").trim().replace(" ", "_");
-
-		String internshipName = cert.getInternship().getTitle().replaceAll("[^a-zA-Z0-9 ]", "").trim().replace(" ",
-				"_");
-
-		String fileName = studentName + "-" + internshipName + "-Certificate.pdf";
-
-		response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
-		if (!file.exists()) {
+		String url = cert.getPdfPath();
+		if (url != null && !url.startsWith("/")) {
+			url = "/" + url; // legacy records stored "uploads/..."
+		}
+		Path file = storage.toPath(url);
+		if (file == null || !Files.isRegularFile(file)) {
 			response.sendError(404, "Certificate file not found");
 			return;
 		}
-		Files.copy(file.toPath(), response.getOutputStream());
+
+		String studentName = safeName(cert.getStudent() != null ? cert.getStudent().getFullname() : null, "Student");
+		String internshipName = safeName(cert.getInternship() != null ? cert.getInternship().getTitle() : null,
+				"Internship");
+
+		String fileName = studentName + "-" + internshipName + "-Certificate.pdf";
+
+		response.setContentType("application/pdf");
+		response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+		Files.copy(file, response.getOutputStream());
 		response.getOutputStream().flush();
+	}
+
+	private static String safeName(String value, String fallback) {
+		if (value == null) {
+			return fallback;
+		}
+		String v = value.replaceAll("[^a-zA-Z0-9 ]", "").trim().replace(" ", "_");
+		return v.isEmpty() ? fallback : v;
 	}
 }

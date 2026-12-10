@@ -1,21 +1,26 @@
 package com.example.demo.Controllers;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
+import com.example.demo.Service.PasswordService;
 import com.example.demo.entity.Teacher;
+import com.example.demo.enums.TeacherStatus;
 import com.example.demo.repository.TeacherRepository;
 
 @Controller
 public class TeachLoginController {
 
-	@Autowired
-	private TeacherRepository teacherRepo;
+	private final TeacherRepository teacherRepo;
+	private final PasswordService passwordService;
+
+	public TeachLoginController(TeacherRepository teacherRepo, PasswordService passwordService) {
+		this.teacherRepo = teacherRepo;
+		this.passwordService = passwordService;
+	}
 
 	@GetMapping("/teacher-register")
 	public String teacher_register(Model model) {
@@ -25,41 +30,49 @@ public class TeachLoginController {
 
 	@GetMapping("/teacher-auth")
 	public String teacher_login() {
-
 		return "teacher-auth";
 	}
 
 	@PostMapping("/teacher-auth")
-	public String registerTeacher(@ModelAttribute Teacher teacher, Model model) {
+	public String registerTeacher(@ModelAttribute("teacher") Teacher form, Model model) {
 
-		if (teacherRepo.existsByEmail(teacher.getEmail())) {
+		String email = form.getEmail() == null ? "" : form.getEmail().trim().toLowerCase();
+
+		if (email.isEmpty()) {
+			model.addAttribute("error", "Email is required");
+			return "teacher-register";
+		}
+
+		if (teacherRepo.existsByEmail(email)) {
 			model.addAttribute("error", "Email Already Registered !");
 			return "teacher-register";
 		}
 
-		if (teacherRepo.existsByPhoneno(teacher.getPhoneno())) {
+		if (teacherRepo.existsByPhoneno(form.getPhoneno())) {
 			model.addAttribute("error", "Phone number already registered!");
 			return "teacher-register";
 		}
 
+		// Copy only visitor-editable fields (never id or status from the request)
+		Teacher teacher = new Teacher();
+		teacher.setFirstname(form.getFirstname());
+		teacher.setLastname(form.getLastname());
+		teacher.setPhoneno(form.getPhoneno());
+		teacher.setCountryCode(form.getCountryCode());
+		teacher.setEmail(email);
+		if (form.getPassword() != null && !form.getPassword().isBlank()) {
+			teacher.setPassword(passwordService.hash(form.getPassword()));
+		}
+		teacher.setStatus(TeacherStatus.ACTIVE);
+
 		teacherRepo.save(teacher);
 		return "redirect:/teacher-auth";
-
 	}
 
+	/** Old email-only "login" (no password, no OTP). Teachers now log in via OTP only. */
 	@PostMapping("/teacher-dashboard")
-	public String loginTeacher(@RequestParam String email, Model model) {
-
-		Teacher teacher = teacherRepo.findByemail(email);
-
-		if (teacher == null) {
-			model.addAttribute("error", "Email not registered,create your account");
-			return "teacher-auth";
-		}
-
-		model.addAttribute("teacherName", teacher.getFirstname());
-		return "redirect:/teacher-dashboard";
-
+	public String loginTeacher() {
+		return "redirect:/teacher-auth";
 	}
 
 }

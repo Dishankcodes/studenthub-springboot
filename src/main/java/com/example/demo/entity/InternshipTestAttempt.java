@@ -10,9 +10,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "test_attempt")
+@Table(name = "test_attempt", uniqueConstraints = @UniqueConstraint(name = "uk_attempt_student_internship", columnNames = { "student_studid", "internship_id" }))
 public class InternshipTestAttempt {
 
 	@Id

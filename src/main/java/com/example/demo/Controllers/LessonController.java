@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.entity.Course;
 import com.example.demo.entity.CourseModule;
 import com.example.demo.entity.Lesson;
 import com.example.demo.entity.Quiz;
@@ -14,6 +15,8 @@ import com.example.demo.enums.LessonType;
 import com.example.demo.repository.CourseModuleRepository;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.QuizRepository;
+
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class LessonController {
@@ -27,11 +30,52 @@ public class LessonController {
 	@Autowired
 	private QuizRepository quizRepo;
 
-	
+	private static boolean ownsCourse(Course course, HttpSession session) {
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		return teacherId != null && course != null && course.getTeacher() != null
+				&& teacherId.equals(course.getTeacher().getTeacherId());
+	}
+
+	/** Returns the lesson only if its course belongs to the logged-in teacher, otherwise null. */
+	private Lesson ownedLesson(Integer lessonId, HttpSession session) {
+		if (lessonId == null) {
+			return null;
+		}
+		Lesson lesson = lessonRepo.findById(lessonId).orElse(null);
+		if (lesson == null || lesson.getModule() == null || !ownsCourse(lesson.getModule().getCourse(), session)) {
+			return null;
+		}
+		return lesson;
+	}
+
+	/** Makes sure a QUIZ lesson always has its Quiz row, so lesson.getQuiz() is never null for it. */
+	private void ensureQuiz(Lesson lesson) {
+		if (lesson.getType() != LessonType.QUIZ) {
+			return;
+		}
+		Quiz quiz = lesson.getQuiz();
+		if (quiz == null) {
+			quiz = quizRepo.findByLessonLessonId(lesson.getLessonId());
+		}
+		if (quiz == null) {
+			quiz = new Quiz();
+			quiz.setLesson(lesson);
+			quiz.setTimeLimit(10); // default
+			quiz = quizRepo.save(quiz);
+		}
+		lesson.setQuiz(quiz);
+	}
+
+	/*
+	 * =============================== ADD LESSON ===============================
+	 */
 	@PostMapping("/teacher/lesson/add")
 	public String addLesson(@RequestParam Integer moduleId, @RequestParam(required = false) String title,
-			@RequestParam(required = false) LessonType type, RedirectAttributes ra) {
-		CourseModule module = moduleRepo.findById(moduleId).orElseThrow();
+			@RequestParam(required = false) LessonType type, RedirectAttributes ra, HttpSession session) {
+		CourseModule module = moduleRepo.findById(moduleId).orElse(null);
+		if (module == null || !ownsCourse(module.getCourse(), session)) {
+			return "redirect:/teacher-course";
+		}
 
 		Lesson lesson = new Lesson();
 		lesson.setModule(module);
@@ -42,14 +86,10 @@ public class LessonController {
 		int position = (int) lessonRepo.countByModuleModuleId(moduleId) + 1;
 		lesson.setPosition(position);
 
-		lessonRepo.save(lesson);
+		lesson = lessonRepo.save(lesson);
 
-		if (lesson.getType() == LessonType.QUIZ) {
-			Quiz quiz = new Quiz();
-			quiz.setLesson(lesson);
-			quiz.setTimeLimit(10); 
-			quizRepo.save(quiz);
-		}
+		// CREATE QUIZ IF TYPE = QUIZ
+		ensureQuiz(lesson);
 
 		ra.addFlashAttribute("success", "Lesson added");
 
@@ -58,21 +98,29 @@ public class LessonController {
 	}
 
 	/*
-	 * =============================== UPDATE LESSON TITLE
+	 * =============================== UPDATE LESSON TITLE / TYPE
 	 * ===============================
 	 */
 	@PostMapping("/teacher/lesson/update")
-	public String updateLesson(@RequestParam Integer lessonId, @RequestParam String title,
-			@RequestParam(required = false) LessonType type, RedirectAttributes ra) {
-		Lesson lesson = lessonRepo.findById(lessonId).orElseThrow();
+	public String updateLesson(@RequestParam Integer lessonId, @RequestParam(required = false) String title,
+			@RequestParam(required = false) LessonType type, RedirectAttributes ra, HttpSession session) {
+		Lesson lesson = ownedLesson(lessonId, session);
+		if (lesson == null) {
+			return "redirect:/teacher-course";
+		}
 
-		lesson.setTitle(title);
+		if (title != null) {
+			lesson.setTitle(title);
+		}
 
 		if (type != null) {
 			lesson.setType(type);
 		}
 
-		lessonRepo.save(lesson);
+		lesson = lessonRepo.save(lesson);
+
+		// switching a lesson to QUIZ must create its Quiz if it does not exist yet
+		ensureQuiz(lesson);
 
 		ra.addFlashAttribute("success", "Lesson updated");
 
@@ -86,18 +134,21 @@ public class LessonController {
 	 * =============================== DELETE LESSON ===============================
 	 */
 	@PostMapping("/teacher/lesson/delete")
-	public String deleteLesson(@RequestParam Integer lessonId, RedirectAttributes ra) {
+	public String deleteLesson(@RequestParam Integer lessonId, RedirectAttributes ra, HttpSession session) {
 
-		Lesson lesson = lessonRepo.findById(lessonId).orElseThrow();
+		Lesson lesson = ownedLesson(lessonId, session);
+		if (lesson == null) {
+			return "redirect:/teacher-course";
+		}
 
 		Integer courseId = lesson.getModule().getCourse().getCourseId();
 		Integer moduleId = lesson.getModule().getModuleId(); // capture BEFORE delete
 
 		try {
 			lessonRepo.delete(lesson);
-			ra.addFlashAttribute("success", "✅ Lesson deleted successfully");
+			ra.addFlashAttribute("success", "Lesson deleted successfully");
 		} catch (DataIntegrityViolationException e) {
-			ra.addFlashAttribute("error", "❌ Cannot delete lesson. Students have already started this lesson.");
+			ra.addFlashAttribute("error", "Cannot delete lesson. Students have already started this lesson.");
 		}
 
 		return "redirect:/teacher-creates-course?courseId=" + courseId + "&openModule=" + moduleId + "#module-"

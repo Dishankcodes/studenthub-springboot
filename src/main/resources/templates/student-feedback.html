@@ -559,6 +559,8 @@ SCROLL AREA
                 </div>
 
                 <!-- COURSE SELECTED -->
+                <p th:if="${error}" th:text="${error}"
+                    style="margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#fee2e2;color:#991b1b;font-weight:600;"></p>
                 <div th:if="${courseSelected}">
                     <h3 th:text="${course.title}"></h3>
 

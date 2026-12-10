@@ -45,20 +45,17 @@ public class AdminManageCourseController {
 	@GetMapping("/manage-courses")
 	public String admin_courses(HttpSession session, Model model) {
 
-		Integer adminId = 1;
-
-		Admin admin = adminRepo.findById(adminId).orElse(null);
-
-		//
-		// if (session.getAttribute("adminEmail") == null) {
-		// return "redirect:/admin-login";
-		// }
+		Object username = session.getAttribute("adminUsername");
+		if (username == null) {
+			String email = (String) session.getAttribute("adminEmail");
+			Admin admin = email != null ? adminRepo.findByEmail(email).orElse(null) : null;
+			username = admin != null ? admin.getUsername() : "Admin";
+		}
 
 		List<AdminCourseSummaryDTO> courses = courseRepo.fetchAdminCourseSummary();
 
 		model.addAttribute("courses", courses);
-		model.addAttribute("username", admin.getUsername());
-		// model.addAttribute("username", session.getAttribute("adminUsername"));
+		model.addAttribute("username", username);
 		return "manage-courses";
 	}
 
@@ -66,6 +63,9 @@ public class AdminManageCourseController {
 	public String updateCourseStatus(@PathVariable Integer id, @RequestParam CourseStatus status) {
 
 		Course course = courseRepo.findById(id).orElse(null);
+		if (course == null) {
+			return "redirect:/manage-courses";
+		}
 		course.setStatus(status);
 		courseRepo.save(course);
 
@@ -79,7 +79,10 @@ public class AdminManageCourseController {
 			return "redirect:/admin-login";
 		}
 
-		Course course = courseRepo.findById(id).orElseThrow();
+		Course course = courseRepo.findById(id).orElse(null);
+		if (course == null) {
+			return "redirect:/manage-courses";
+		}
 		course.setStatus(CourseStatus.DELETED);
 		courseRepo.save(course);
 
@@ -89,21 +92,25 @@ public class AdminManageCourseController {
 	@GetMapping("/admin-course/view/{id}")
 	public String viewCourse(@PathVariable Integer id, Model model) {
 
-		Course course = courseRepo.findAllWithStructure(id).get(0);
+		List<Course> found = courseRepo.findAllWithStructure(id);
 
-		if (course == null) {
+		if (found == null || found.isEmpty()) {
 			return "redirect:/manage-courses";
 		}
+
+		Course course = found.get(0);
 
 		List<CourseFeedback> feedbacks = feedbackRepo.findByCourseCourseId(id);
 
 		double avgRating = feedbacks.stream().mapToInt(CourseFeedback::getRating).average().orElse(0.0);
 
-		Integer teacherId = course.getTeacher().getTeacherId();
-
-		double avgInstructorRating = instructorFeedbackRepo.getAverageRating(teacherId);
-
-		Long totalInstructorReviews = instructorFeedbackRepo.getTotalRatings(teacherId);
+		double avgInstructorRating = 0.0;
+		Long totalInstructorReviews = 0L;
+		if (course.getTeacher() != null) {
+			Integer teacherId = course.getTeacher().getTeacherId();
+			avgInstructorRating = instructorFeedbackRepo.getAverageRating(teacherId);
+			totalInstructorReviews = instructorFeedbackRepo.getTotalRatings(teacherId);
+		}
 
 		 List<Enrollment> enrollments = enrollmentRepo.findByCourseCourseId(id);
 

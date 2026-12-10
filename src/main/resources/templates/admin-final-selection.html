@@ -3,600 +3,1088 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Final Selection</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final selection | EduPlatform Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/admin-css/admin_sidebar.css}" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
-
+        /* ===== Internship admin — shared tokens (match admin_sidebar.css palette) ===== */
         :root {
-            --bg: linear-gradient(135deg, #050516, #0c0c2b);
-            --card: rgba(255, 255, 255, 0.06);
-            --accent: #6366f1;
-            --accent2: #8b5cf6;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --success: #22c55e;
-            --danger: #ef4444;
-            --warning: #f59e0b;
+            --ip-bg: #0b0b1f;
+            --ip-bg-2: #14142f;
+            --ip-surface: rgba(255, 255, 255, 0.04);
+            --ip-surface-2: rgba(255, 255, 255, 0.07);
+            --ip-border: rgba(255, 255, 255, 0.09);
+            --ip-border-strong: rgba(255, 255, 255, 0.16);
+            --ip-text: #eaeaf0;
+            --ip-text-soft: #c7cbd6;
+            --ip-muted: #9ca3af;
+            --ip-accent: #3b82f6;
+            --ip-accent-hover: #2563eb;
+            --ip-accent-soft: rgba(59, 130, 246, 0.14);
+            --ip-success: #4ade80;
+            --ip-danger: #f87171;
+            --ip-warning: #fbbf24;
+            --ip-violet: #c4b5fd;
+            --ip-teal: #5eead4;
+            --ip-indigo: #a5b4fc;
+            --ip-radius: 14px;
+            --ip-radius-sm: 10px;
+            --ip-focus: 0 0 0 3px rgba(59, 130, 246, 0.45);
         }
 
-        body {
-            margin: 0;
-            background: var(--bg);
-            font-family: 'Poppins', sans-serif;
-            color: var(--text);
+        /* admin_sidebar.css forces every element white; let page content inherit instead */
+        .ip-page :where(*) {
+            color: inherit;
         }
 
-        .container {
-            max-width: 1100px;
-            margin: auto;
-            padding: 30px 20px;
+        .ip-page {
+            color: var(--ip-text);
+            font-size: 0.9375rem;
+            line-height: 1.5;
         }
 
-        .header {
+        .ip-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .ip-wrap-narrow {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        /* Topbar breadcrumb */
+        .ip-crumb {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .ip-crumb a {
+            color: var(--ip-muted);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .ip-crumb a:hover {
+            color: var(--ip-text);
+        }
+
+        .ip-crumb i {
+            color: var(--ip-muted);
+            font-size: 0.75rem;
+        }
+
+        /* Page header: title + one-line description + actions */
+        .ip-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
         }
 
-        .header h2 {
-            font-size: 20px;
-            display: flex;
-            gap: 8px;
-            align-items: center;
+        .ip-title {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.25;
+            color: var(--ip-text);
         }
 
-        .header-actions {
-            display: flex;
-            gap: 10px;
+        .ip-desc {
+            margin: 0.4rem 0 0;
+            max-width: 64ch;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--ip-muted);
         }
 
-        .btn-header {
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            display: flex;
-            gap: 6px;
+        .ip-context {
+            display: inline-flex;
             align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.6rem;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            background: var(--ip-surface-2);
+            border: 1px solid var(--ip-border);
+            font-size: 0.8rem;
+            color: var(--ip-text-soft);
+        }
+
+        .ip-context + .ip-context {
+            margin-left: 0.4rem;
+        }
+
+        .ip-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .ip-actions form {
+            margin: 0;
+        }
+
+        /* Buttons */
+        .ip-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.55rem 1rem;
+            border-radius: var(--ip-radius-sm);
+            border: 1px solid transparent;
+            font: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.2;
             text-decoration: none;
-            background: rgba(255, 255, 255, 0.05);
-            color: white;
-            transition: .25s;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
-        .btn-header:hover {
-            transform: translateY(-2px);
-            background: rgba(255, 255, 255, 0.1);
+        .ip-btn:focus-visible,
+        .ip-input:focus-visible,
+        .ip-crumb a:focus-visible,
+        .ip-step a:focus-visible {
+            outline: none;
+            box-shadow: var(--ip-focus);
         }
 
-        .flash {
-            padding: 12px 15px;
-            border-radius: 12px;
-            margin-bottom: 15px;
+        .ip-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .ip-btn-sm {
+            padding: 0.4rem 0.7rem;
+            font-size: 0.8rem;
+        }
+
+        .ip-btn-primary {
+            background: var(--ip-accent);
+            color: #fff;
+        }
+
+        .ip-btn-primary:hover {
+            background: var(--ip-accent-hover);
+            color: #fff;
+        }
+
+        .ip-btn-ghost {
+            background: var(--ip-surface);
+            border-color: var(--ip-border-strong);
+            color: var(--ip-text);
+        }
+
+        .ip-btn-ghost:hover {
+            background: var(--ip-surface-2);
+            color: #fff;
+        }
+
+        .ip-btn-success {
+            background: rgba(74, 222, 128, 0.12);
+            border-color: rgba(74, 222, 128, 0.35);
+            color: var(--ip-success);
+        }
+
+        .ip-btn-success:hover {
+            background: rgba(74, 222, 128, 0.22);
+        }
+
+        .ip-btn-danger {
+            background: rgba(248, 113, 113, 0.1);
+            border-color: rgba(248, 113, 113, 0.35);
+            color: var(--ip-danger);
+        }
+
+        .ip-btn-danger:hover {
+            background: rgba(248, 113, 113, 0.2);
+        }
+
+        /* Cards */
+        .ip-card {
+            background: var(--ip-surface);
+            border: 1px solid var(--ip-border);
+            border-radius: var(--ip-radius);
+            padding: 1.25rem 1.5rem;
+        }
+
+        .ip-card + .ip-card {
+            margin-top: 1rem;
+        }
+
+        .ip-card-title {
             display: flex;
-            gap: 8px;
             align-items: center;
-            font-size: 13px;
+            gap: 0.5rem;
+            margin: 0 0 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--ip-text);
         }
 
-        .flash.success {
-            background: rgba(34, 197, 94, .15);
-            color: var(--success);
+        .ip-card-title i {
+            color: var(--ip-accent);
         }
 
-        .flash.error {
-            background: rgba(239, 68, 68, .15);
-            color: var(--danger);
+        /* Forms */
+        .ip-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
         }
 
+        .ip-field:last-child {
+            margin-bottom: 0;
+        }
 
-        .empty-box {
+        .ip-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--ip-text-soft);
+        }
+
+        .ip-optional {
+            font-weight: 400;
+            color: var(--ip-muted);
+        }
+
+        .ip-input {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            border-radius: var(--ip-radius-sm);
+            border: 1px solid var(--ip-border-strong);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--ip-text);
+            font: inherit;
+            font-size: 0.9rem;
+            transition: border-color 0.15s ease;
+        }
+
+        .ip-input::placeholder {
+            color: #7c8394;
+        }
+
+        .ip-input:focus {
+            outline: none;
+            border-color: var(--ip-accent);
+            box-shadow: var(--ip-focus);
+        }
+
+        textarea.ip-input {
+            min-height: 7.5rem;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        select.ip-input {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 2.25rem;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%239ca3af' viewBox='0 0 16 16'><path d='M1.6 5.1a.6.6 0 0 1 .85 0L8 10.65l5.55-5.55a.6.6 0 1 1 .85.85l-6 6a.6.6 0 0 1-.85 0l-6-6a.6.6 0 0 1 0-.85z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 12px;
+        }
+
+        select.ip-input option {
+            background: var(--ip-bg-2);
+            color: var(--ip-text);
+        }
+
+        input[type="date"].ip-input {
+            color-scheme: dark;
+        }
+
+        .ip-help {
+            font-size: 0.78rem;
+            line-height: 1.45;
+            color: var(--ip-muted);
+        }
+
+        .ip-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 1rem;
+        }
+
+        /* Flash messages */
+        .ip-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+            border-radius: var(--ip-radius-sm);
+            border: 1px solid;
+            font-size: 0.9rem;
+        }
+
+        .ip-alert i {
+            margin-top: 0.1rem;
+        }
+
+        .ip-alert-success {
+            background: rgba(74, 222, 128, 0.1);
+            border-color: rgba(74, 222, 128, 0.3);
+            color: #bbf7d0;
+        }
+
+        .ip-alert-error {
+            background: rgba(248, 113, 113, 0.1);
+            border-color: rgba(248, 113, 113, 0.3);
+            color: #fecaca;
+        }
+
+        /* Status badges — one colour per stage of the selection pipeline */
+        .ip-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1.4;
+            white-space: nowrap;
+            color: var(--ip-muted);
+            background: var(--ip-surface-2);
+        }
+
+        .ip-status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .st-applied {
+            color: var(--ip-warning);
+            background: rgba(251, 191, 36, 0.1);
+            border-color: rgba(251, 191, 36, 0.28);
+        }
+
+        .st-accepted {
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.32);
+        }
+
+        .st-test {
+            color: var(--ip-violet);
+            background: rgba(167, 139, 250, 0.12);
+            border-color: rgba(167, 139, 250, 0.3);
+        }
+
+        .st-passed {
+            color: var(--ip-success);
+            background: rgba(74, 222, 128, 0.1);
+            border-color: rgba(74, 222, 128, 0.3);
+        }
+
+        .st-selected {
+            color: var(--ip-teal);
+            background: rgba(45, 212, 191, 0.12);
+            border-color: rgba(45, 212, 191, 0.32);
+        }
+
+        .st-completed {
+            color: var(--ip-indigo);
+            background: rgba(129, 140, 248, 0.12);
+            border-color: rgba(129, 140, 248, 0.32);
+        }
+
+        .st-rejected,
+        .st-failed {
+            color: var(--ip-danger);
+            background: rgba(248, 113, 113, 0.1);
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+
+        /* Neutral chips (meta info) */
+        .ip-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            background: var(--ip-surface-2);
+            font-size: 0.78rem;
+            color: var(--ip-text-soft);
+        }
+
+        .ip-chip i {
+            color: var(--ip-muted);
+        }
+
+        /* Tables */
+        .ip-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--ip-border);
+            border-radius: var(--ip-radius);
+            background: var(--ip-surface);
+        }
+
+        .ip-table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        .ip-table th {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--ip-muted);
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--ip-border);
+            white-space: nowrap;
+        }
+
+        .ip-table td {
+            padding: 0.85rem 1rem;
+            border-top: 1px solid var(--ip-border);
+            vertical-align: middle;
+            color: var(--ip-text-soft);
+        }
+
+        .ip-table tbody tr:first-child td {
+            border-top: 0;
+        }
+
+        .ip-table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        .ip-table tbody tr:hover {
+            background: rgba(59, 130, 246, 0.06);
+        }
+
+        .ip-muted {
+            color: var(--ip-muted);
+        }
+
+        /* Empty states */
+        .ip-empty {
             text-align: center;
-            padding: 60px;
-            opacity: .7;
+            padding: 3rem 1.5rem;
+            border: 1px dashed var(--ip-border-strong);
+            border-radius: var(--ip-radius);
+            background: rgba(255, 255, 255, 0.02);
         }
 
-        .table-head {
-            display: grid;
-            grid-template-columns: 2fr 1fr 2fr;
-            font-size: 12px;
-            margin-bottom: 10px;
-            color: var(--muted);
+        .ip-empty > i {
+            font-size: 2rem;
+            color: var(--ip-accent);
         }
 
-        .card {
-            display: grid;
-            grid-template-columns: 2fr 1fr 2fr;
-            gap: 20px;
+        .ip-empty h2 {
+            margin: 0.75rem 0 0.4rem;
+            font-size: 1.05rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--ip-text);
+        }
+
+        .ip-empty p {
+            max-width: 48ch;
+            margin: 0 auto;
+            font-size: 0.875rem;
+            line-height: 1.55;
+            color: var(--ip-muted);
+        }
+
+        .ip-empty .ip-btn {
+            margin-top: 1.25rem;
+        }
+
+        /* Selection pipeline: Applicants → Screening test → Test results → Final selection */
+        .ip-steps {
+            display: flex;
+            flex-wrap: wrap;
             align-items: center;
-
-            padding: 18px;
-            border-radius: 16px;
-            background: var(--card);
-            backdrop-filter: blur(14px);
-
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            margin-bottom: 15px;
-
-            transition: .25s;
+            gap: 0.35rem 0;
+            list-style: none;
+            margin: 0 0 1.75rem;
+            padding: 0;
         }
 
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 35px rgba(99, 102, 241, .3);
+        .ip-step {
+            display: flex;
+            align-items: center;
+        }
+
+        .ip-step + .ip-step::before {
+            content: "";
+            width: 1.5rem;
+            height: 1px;
+            margin: 0 0.35rem;
+            background: var(--ip-border-strong);
+        }
+
+        .ip-step a,
+        .ip-step span.ip-step-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.85rem 0.35rem 0.4rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--ip-muted);
+            text-decoration: none;
+        }
+
+        .ip-step a:hover {
+            color: var(--ip-text);
+            background: var(--ip-surface);
+        }
+
+        .ip-step-num {
+            display: grid;
+            place-items: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 50%;
+            background: var(--ip-surface-2);
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--ip-text-soft);
+        }
+
+        .ip-step.is-current a,
+        .ip-step.is-current span.ip-step-link {
+            color: var(--ip-text);
+            background: var(--ip-accent-soft);
+            border-color: rgba(59, 130, 246, 0.35);
+        }
+
+        .ip-step.is-current .ip-step-num {
+            background: var(--ip-accent);
+            color: #fff;
+        }
+
+        /* Toolbar (search + filters) */
+        .ip-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .ip-search {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1 1 240px;
+            max-width: 340px;
+            padding: 0 0.8rem;
+            border-radius: var(--ip-radius-sm);
+            border: 1px solid var(--ip-border-strong);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .ip-search:focus-within {
+            border-color: var(--ip-accent);
+            box-shadow: var(--ip-focus);
+        }
+
+        .ip-search i {
+            color: var(--ip-muted);
+        }
+
+        .ip-search input {
+            width: 100%;
+            padding: 0.55rem 0;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--ip-text);
+            font: inherit;
+            font-size: 0.875rem;
+        }
+
+        .ip-search input::placeholder {
+            color: #7c8394;
+        }
+
+        .ip-toolbar select.ip-input {
+            width: auto;
+            min-width: 160px;
+            padding-top: 0.55rem;
+            padding-bottom: 0.55rem;
+            font-size: 0.875rem;
+        }
+
+        .ip-no-match {
+            display: none;
+            padding: 1.5rem;
+            text-align: center;
+            font-size: 0.875rem;
+            color: var(--ip-muted);
+        }
+
+        @media (max-width: 768px) {
+            .ip-title {
+                font-size: 1.3rem;
+            }
+
+            .ip-header {
+                align-items: flex-start;
+            }
+
+            .ip-grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .ip-card {
+                padding: 1rem 1.1rem;
+            }
+
+            .ip-search {
+                max-width: none;
+            }
+
+            .ip-step + .ip-step::before {
+                width: 0.75rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ip-page *,
+            .ip-page *::before {
+                transition: none !important;
+            }
+        }
+
+        /* ===== Page: final selection ===== */
+        .selection-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .selection-card {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.6fr);
+            gap: 1rem 1.5rem;
+            align-items: start;
+            padding: 1.1rem 1.4rem;
+            border-radius: var(--ip-radius);
+            border: 1px solid var(--ip-border);
+            background: var(--ip-surface);
+        }
+
+        .zone-label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--ip-muted);
         }
 
         .student h3 {
             margin: 0;
-            font-size: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--ip-text);
         }
 
         .student p {
-            margin: 5px 0 0;
-            font-size: 12px;
-            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin: 0.3rem 0 0;
+            font-size: 0.82rem;
+            color: var(--ip-muted);
+            word-break: break-all;
         }
 
-        .status {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #e5e7eb;
-            font-size: 0.75rem;
-            padding: 0.35rem 0.5rem;
-            border-radius: 0.45rem;
-            backdrop-filter: blur(6px);
-            min-width: 110px;
+        .status-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
         }
 
-        .status:focus {
-            outline: none;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
-        }
-
-        .status option {
-            background: #0f172a;
-            color: #e5e7eb;
-        }
-
-        .status.passed {
-            background: rgba(34, 197, 94, .15);
-            color: #22c55e !important;
-        }
-
-        .status.selected {
-            background: rgba(99, 102, 241, .15);
-            color: #a5b4fc !important;
-        }
-
-        .status.completed {
-            background: rgba(245, 158, 11, .15);
-            color: #f59e0b !important;
-        }
-
-
-
-        .badge {
-            margin-top: 8px;
+        .award-badge {
             display: inline-flex;
-            gap: 6px;
-            padding: 5px 12px;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.65rem;
             border-radius: 999px;
-            font-size: 11px;
-            background: rgba(99, 102, 241, .2);
+            background: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--ip-warning);
         }
-
 
         .actions {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            align-items: flex-end;
+            gap: 0.85rem;
         }
 
-        .btn {
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 12px;
-            border: none;
+        .badge-form {
             display: flex;
-            gap: 6px;
-            align-items: center;
-            cursor: pointer;
-            transition: .25s;
+            gap: 0.5rem;
+            margin: 0;
         }
 
-        .btn:hover {
-            transform: translateY(-2px);
+        .badge-form select.ip-input {
+            flex: 1 1 auto;
+            padding-top: 0.45rem;
+            padding-bottom: 0.45rem;
+            font-size: 0.85rem;
         }
-
-        .btn-success {
-            background: rgba(34, 197, 94, .2);
-            color: var(--success);
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--accent), var(--accent2));
-            color: white;
-        }
-
-        select {
-            padding: 7px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, .05);
-            color: white;
-            border: 1px solid rgba(255, 255, 255, .1);
-        }
-
 
         .certificate-box {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.03);
-            padding: 12px;
-            border-radius: 12px;
-            border: 1px dashed rgba(255, 255, 255, 0.08);
+            padding: 0.85rem;
+            border-radius: var(--ip-radius-sm);
+            border: 1px dashed var(--ip-border-strong);
+            background: rgba(255, 255, 255, 0.02);
         }
-
 
         .template-card {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
+            gap: 0.75rem;
+            padding: 0.4rem 0;
+        }
+
+        .template-card + .template-card {
+            border-top: 1px solid var(--ip-border);
         }
 
         .template-card img {
-            width: 80px;
-            height: 50px;
+            width: 84px;
+            height: 52px;
             object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 6px;
+            border: 1px solid var(--ip-border-strong);
         }
 
+        .template-card form {
+            margin: 0;
+        }
 
         .no-cert-box {
-            font-size: 12px;
-            opacity: .7;
-            margin-top: 8px;
+            display: flex;
+            gap: 0.4rem;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: var(--ip-muted);
         }
-
 
         .btn-design {
-            margin-top: 10px;
-            font-size: 12px;
-            text-decoration: none;
             display: inline-flex;
-            gap: 5px;
             align-items: center;
-            color: #a5b4fc;
+            gap: 0.35rem;
+            margin-top: 0.6rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #93c5fd;
+            text-decoration: none;
         }
 
+        .btn-design:hover {
+            color: #bfdbfe;
+            text-decoration: underline;
+        }
+
+        .btn-design:focus-visible {
+            outline: none;
+            box-shadow: var(--ip-focus);
+            border-radius: 4px;
+        }
 
         .done-box {
-            background: rgba(34, 197, 94, .15);
-            padding: 10px;
-            border-radius: 10px;
-            font-size: 12px;
-            color: var(--success);
             display: flex;
-            gap: 6px;
             align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 0.85rem;
+            border-radius: var(--ip-radius-sm);
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.28);
+            font-size: 0.85rem;
+            color: #bbf7d0;
         }
 
-        .badge-form {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: nowrap;
+        @media (max-width: 1000px) {
+            .selection-card {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
 
+            .selection-card .actions {
+                grid-column: 1 / -1;
+            }
         }
 
-
-        .badge-form select {
-            min-width: 140px;
-        }
-
-
-        .badge-form .btn {
-            white-space: nowrap;
-        }
-
-        select:hover {
-            border-color: var(--accent);
-        }
-
-        select {
-            padding: 7px 12px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.05);
-            color: #f1f5f9;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            font-family: 'Poppins', sans-serif;
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        select option {
-            background-color: #0f172a;
-            color: #e5e7eb;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        select option:checked {
-            background-color: #6366f1;
-            color: white;
-        }
-
-        .internship-name {
-            font-size: 14px;
-            font-weight: 400;
-            color: var(--muted);
-        }
-
-        /* ===== HEADER MOBILE ===== */
         @media (max-width: 768px) {
-
-            .header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 12px;
+            .selection-card {
+                grid-template-columns: 1fr;
             }
-
-            .header-actions {
-                width: 100%;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
-
-            .btn-header {
-                width: 100%;
-                justify-content: center;
-            }
-
-            .header-actions a:last-child {
-                grid-column: span 2;
-            }
-        }
-
-        /* ===== CARD RESPONSIVE ===== */
-        @media (max-width: 768px) {
-
-            .table-head {
-                display: none;
-            }
-
-            .card {
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
-                padding: 16px;
-            }
-
-            .student h3 {
-                font-size: 14px;
-            }
-
-            .student p {
-                font-size: 12px;
-            }
-
-            /* STATUS BLOCK */
-            .card>div:nth-child(2) {
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-            }
-
-            .status {
-                align-self: flex-start;
-            }
-
-            /* ACTIONS FULL WIDTH */
-            .actions {
-                width: 100%;
-                align-items: stretch;
-            }
-
-        }
-
-        /* ===== BADGE FORM MOBILE ===== */
-        @media (max-width: 576px) {
 
             .badge-form {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 8px;
-            }
-
-            .badge-form select {
-                width: 100%;
-            }
-
-            .badge-form .btn {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-
-        /* ===== CERTIFICATE MOBILE ===== */
-        @media (max-width: 576px) {
-
-            .template-card {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-            }
-
-            .template-card img {
-                width: 100%;
-                height: auto;
-            }
-
-            .template-card form {
-                width: 100%;
-            }
-
-            .template-card .btn {
-                width: 100%;
-                justify-content: center;
-            }
-
-            .certificate-box {
-                padding: 10px;
-            }
-        }
-
-        /* ===== GENERAL MOBILE ===== */
-        @media (max-width: 576px) {
-
-            .container {
-                padding: 20px 14px;
-            }
-
-            .card {
-                border-radius: 14px;
-            }
-
-            .btn {
-                font-size: 13px;
-                padding: 10px;
-            }
-
-            .internship-name {
-                display: block;
-                margin-top: 4px;
-                font-size: 12px;
-            }
-
-            body {
-                overflow-x: hidden;
+                flex-wrap: wrap;
             }
         }
     </style>
 </head>
 
 <body>
+    <div class="layout">
 
-    <div class="container">
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="vertical-sidebar">
+            <input type="checkbox" id="sidebar-toggle" class="checkbox-input">
+            <nav>
+                <header>
+                    <div class="sidebar__toggle-container">
+                        <label for="sidebar-toggle" class="nav__toggle" tabindex="0">
+                            <span class="toggle--icons"> <i class="bi bi-list toggle--open"></i><i
+                                    class="bi bi-x-lg toggle--close"></i>
+                            </span>
+                        </label>
+                    </div>
+                    <figure>
+                        <img class="codepen-logo" th:src="@{/images/admin-avatar.png}" alt="Admin">
+                        <figcaption>
+                            <p class="user-id" th:text="${username != null ? username : 'Admin'}">Admin</p>
+                            <p class="user-role">Administrator</p>
+                        </figcaption>
+                    </figure>
+                </header>
 
-        <div class="header">
-            <h2>
-                <i class="bi bi-check2-circle"></i>
-                Final Selection
-                <span class="internship-name" th:if="${internship != null and internship.title != null}">
-                    • <span th:text="${internship.title}"></span>
+                <section class="sidebar__wrapper">
+                    <ul class="sidebar__list">
+                        <li class="sidebar__item item--heading">
+                            <h2 class="sidebar__item--heading">General</h2>
+                        </li>
+                        <li class="sidebar__item"><a th:href="@{/admin-dashboard}"><i
+                                    class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+                        <li class="sidebar__item"><a th:href="@{/manage-students}"><i
+                                    class="bi bi-people"></i><span>Student Management</span></a></li>
+                        <li class="sidebar__item"><a th:href="@{/manage-teachers}"><i
+                                    class="bi bi-person-badge"></i><span>Instructor Management</span></a></li>
+                        <li class="sidebar__item"><a th:href="@{/manage-courses}"><i
+                                    class="bi bi-book"></i><span>Course Management</span></a></li>
+                        <li class="sidebar__item">
+                            <a th:href="@{/manage-internships}" class="active">
+                                <i class="bi bi-kanban"></i><span>Internship Management</span></a>
+                        </li>
+                        <li class="sidebar__item">
+                            <a th:href="@{/admin-post-internships}">
+                                <i class="bi bi-plus-circle"></i><span>Post Internships </span></a>
+                        </li>
+                        <li class="sidebar__item">
+                            <a th:href="@{/admin-chat}">
+                                <i class="bi bi-chat-dots"></i><span>Chat System</span></a>
+                        </li>
+                        <li class="sidebar__item"><a th:href="@{/admin-announcement}"><i
+                                    class="bi bi-briefcase"></i><span>Announcements</span></a></li>
+                        <li class="sidebar__item"><a th:href="@{/admin-design}"><i
+                                    class="bi bi-layout-text-window"></i><span>Certificate Design</span></a></li>
+                        <li class="sidebar__item"><a th:href="@{/admin-logout}"><i
+                                    class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+                    </ul>
+                </section>
+            </nav>
+        </aside>
+        <div class="overlay" onclick="document.getElementById('sidebar-toggle').checked = false;">
+        </div>
+
+        <!-- ===== CONTENT AREA ===== -->
+        <div class="content-area">
+            <header class="topbar">
+                <button type="button" aria-label="Toggle navigation" onclick="document.getElementById('sidebar-toggle').checked = 
+                     !document.getElementById('sidebar-toggle').checked"
+                    style="background:none;border:none;color:white;font-size:22px;">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <span class="page-title ip-crumb">
+                    <a th:href="@{/manage-internships}">Internships</a>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    <span>Final selection</span>
                 </span>
-            </h2>
-
-            <div class="header-actions">
-                <a th:href="@{/admin-test-results(internshipId=${internshipId})}" class="btn-header">
-                    <i class="bi bi-graph-up"></i> Results
-                </a>
-                <a th:href="@{/admin-applicants(id=${internshipId})}" class="btn-header">
-                    <i class="bi bi-people-fill"></i> Applicants
-                </a>
-                <a th:href="@{/manage-internships}" class="btn-header">
-                    <i class="bi bi-arrow-left"></i> Manage Internships
-                </a>
-            </div>
-        </div>
-
-        <div th:if="${msg}" class="flash success">
-            <i class="bi bi-check-circle"></i>
-            <span th:text="${msg}"></span>
-        </div>
-
-        <div th:if="${error}" class="flash error">
-            <i class="bi bi-x-circle"></i>
-            <span th:text="${error}"></span>
-        </div>
-
-        <div th:if="${#lists.isEmpty(applications)}" class="empty-box">
-            <i class="bi bi-emoji-frown" style="font-size:30px;"></i>
-            <p>No eligible or selected students found</p>
-        </div>
-
-        <div class="table-head">
-            <div>Student</div>
-            <div>Status</div>
-            <div style="text-align:right;">Actions</div>
-        </div>
-
-        <div th:each="app : ${applications}" class="card">
-
-            <div class="student">
-                <h3><i class="bi bi-person-circle"></i> <span th:text="${app.student.fullname}"></span></h3>
-                <p><i class="bi bi-envelope"></i> <span th:text="${app.student.email}"></span></p>
-            </div>
-
-            <div>
-                <span class="status" th:classappend="${app.status.name().toLowerCase()}"> <i
-                        th:if="${app.status.name()=='PASSED'}" class="bi bi-check-circle"></i> <i
-                        th:if="${app.status.name()=='SELECTED'}" class="bi bi-person-check"></i> <i
-                        th:if="${app.status.name()=='COMPLETED'}" class="bi bi-mortarboard"></i> <span
-                        th:text="${app.status}"></span> </span>
-                <div th:if="${app.badgeGiven}" class="badge">
-                    <i class="bi bi-trophy-fill"></i>
-                    <span th:text="${app.badgeTitle}"></span>
-                </div>
-            </div>
-
-            <div class="actions">
-                <form th:action="@{/admin/give-badge}" method="post" th:if="${!app.badgeGiven}" class="badge-form">
-
-                    <input type="hidden" name="appId" th:value="${app.id}">
-
-                    <select name="badgeTitle">
-                        <option disabled selected>Select Badge</option>
-                        <option value="Intern">Intern</option>
-                        <option value="Top Intern">Top Intern</option>
-                        <option value="Best Performer">Best Performer</option>
-                        <option value="Fast Learner">Fast Learner</option>
-                        <option value="Team Player">Team Player</option>
-                    </select>
-
-                    <button class="btn btn-success">
-                        <i class="bi bi-stars"></i> Award Badge
+                <div class="topbar-right">
+                    <button class="profile-btn dropdown-toggle" data-bs-toggle="dropdown">
+                        <img th:src="@{/images/admin-avatar.png}" alt="Admin" class="avatar">
+                        <span th:text="${username != null ? username : 'Admin'}">Admin</span>
                     </button>
-                </form>
+                </div>
+            </header>
 
-                <div th:if="${!app.certificateGenerated}" class="certificate-box">
+            <main class="home-section ip-page"
+                th:with="iTitle=${internship != null and internship.title != null ? internship.title : (!#lists.isEmpty(applications) and applications[0].internship != null ? applications[0].internship.title : null)}">
+                <div class="ip-wrap">
 
-                    <div th:each="t : ${templates}" class="template-card">
-                        <img th:src="@{${t.backgroundImage}}">
-                        <form action="/admin/give-certificate" method="post">
-                            <input type="hidden" name="appId" th:value="${app.id}">
-                            <input type="hidden" name="templateId" th:value="${t.id}">
-                            <button class="btn btn-primary">
-                                <i class="bi bi-file-earmark-pdf"></i> Generate
-                            </button>
-                        </form>
+                    <div class="ip-header">
+                        <div>
+                            <h1 class="ip-title">Final selection</h1>
+                            <p class="ip-desc">Students who passed the screening test or have been selected. Award a
+                                badge and issue a certificate to complete their internship.</p>
+                            <span class="ip-context" th:if="${iTitle != null}">
+                                <i class="bi bi-briefcase"></i>
+                                <span th:text="${iTitle}">Internship</span>
+                            </span>
+                        </div>
+                        <div class="ip-actions header-actions">
+                            <a th:href="@{/manage-internships}" class="ip-btn ip-btn-ghost">
+                                <i class="bi bi-arrow-left"></i> Back to internships
+                            </a>
+                        </div>
                     </div>
 
-                    <div class="no-cert-box">
+                    <!-- Selection pipeline -->
+                    <ol class="ip-steps" aria-label="Selection steps">
+                        <li class="ip-step">
+                            <a th:href="@{/admin-applicants(id=${internshipId})}"><span class="ip-step-num">1</span>
+                                Applicants</a>
+                        </li>
+                        <li class="ip-step">
+                            <a th:href="@{/admin-internship-test(internshipId=${internshipId})}"><span
+                                    class="ip-step-num">2</span> Screening test</a>
+                        </li>
+                        <li class="ip-step">
+                            <a th:href="@{/admin-test-results(internshipId=${internshipId})}"><span
+                                    class="ip-step-num">3</span> Test results</a>
+                        </li>
+                        <li class="ip-step is-current">
+                            <span class="ip-step-link" aria-current="page"><span class="ip-step-num">4</span> Final
+                                selection</span>
+                        </li>
+                    </ol>
+
+                    <div th:if="${msg}" class="ip-alert ip-alert-success flash success" role="status">
+                        <i class="bi bi-check-circle"></i>
+                        <span th:text="${msg}"></span>
+                    </div>
+
+                    <div th:if="${error}" class="ip-alert ip-alert-error flash error" role="alert">
                         <i class="bi bi-exclamation-circle"></i>
-                        The internship coordinator has not created any certificate templates yet.
+                        <span th:text="${error}"></span>
                     </div>
 
-                    <a th:href="@{/admin-design}" class="btn-design">
-                        <i class="bi bi-palette"></i> Create Template
-                    </a>
-                </div>
+                    <div th:if="${#lists.isEmpty(applications)}" class="ip-empty empty-box">
+                        <i class="bi bi-person-check"></i>
+                        <h2>No students ready for selection</h2>
+                        <p>Students appear here after they pass the screening test or you select them from the
+                            applicants list.</p>
+                        <a th:href="@{/admin-applicants(id=${internshipId})}" class="ip-btn ip-btn-ghost">
+                            <i class="bi bi-people"></i> View applicants
+                        </a>
+                    </div>
 
-                <div th:if="${app.certificateGenerated}" class="done-box">
-                    <i class="bi bi-check-circle"></i>
-                    Certificate Generated + Internship Completed
-                </div>
+                    <div class="selection-list" th:unless="${#lists.isEmpty(applications)}">
 
-            </div>
+                        <article th:each="app : ${applications}" class="selection-card"
+                            th:with="s=${app.status.name()}">
+
+                            <div class="student">
+                                <h3 th:text="${app.student.fullname}">Student name</h3>
+                                <p><i class="bi bi-envelope"></i> <span th:text="${app.student.email}">email</span></p>
+                            </div>
+
+                            <div class="status-zone">
+                                <span class="ip-status"
+                                    th:classappend="${s == 'PASSED' ? 'st-passed' : (s == 'SELECTED' ? 'st-selected' : (s == 'COMPLETED' ? 'st-completed' : ''))}"
+                                    th:text="${s == 'PASSED' ? 'Passed test' : (s == 'SELECTED' ? 'Selected' : (s == 'COMPLETED' ? 'Completed' : #strings.capitalize(#strings.toLowerCase(s))))}">Status</span>
+                                <span th:if="${app.badgeGiven}" class="award-badge">
+                                    <i class="bi bi-trophy-fill"></i>
+                                    <span th:text="${app.badgeTitle}">Badge</span>
+                                </span>
+                            </div>
+
+                            <div class="actions">
+                                <div th:if="${!app.badgeGiven}">
+                                    <label class="zone-label" th:for="'badge-' + ${app.id}">Award a badge</label>
+                                    <form th:action="@{/admin/give-badge}" method="post" class="badge-form">
+                                        <input type="hidden" name="appId" th:value="${app.id}">
+
+                                        <select class="ip-input" name="badgeTitle" th:id="'badge-' + ${app.id}"
+                                            required>
+                                            <option value="" disabled selected>Choose a badge</option>
+                                            <option value="Intern">Intern</option>
+                                            <option value="Top Intern">Top Intern</option>
+                                            <option value="Best Performer">Best Performer</option>
+                                            <option value="Fast Learner">Fast Learner</option>
+                                            <option value="Team Player">Team Player</option>
+                                        </select>
+
+                                        <button type="submit" class="ip-btn ip-btn-sm ip-btn-success">
+                                            <i class="bi bi-stars"></i> Award badge
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div th:if="${!app.certificateGenerated}">
+                                    <span class="zone-label">Issue certificate</span>
+                                    <div class="certificate-box">
+
+                                        <div th:each="t : ${templates}" class="template-card">
+                                            <img th:src="@{${t.backgroundImage}}" alt="Certificate template preview">
+                                            <form action="/admin/give-certificate" method="post"
+                                                th:attr="data-confirm='Issue this certificate to ' + ${app.student.fullname} + ' and mark the internship as completed?'"
+                                                onsubmit="return confirm(this.getAttribute('data-confirm'));">
+                                                <input type="hidden" name="appId" th:value="${app.id}">
+                                                <input type="hidden" name="templateId" th:value="${t.id}">
+                                                <button type="submit" class="ip-btn ip-btn-sm ip-btn-primary">
+                                                    <i class="bi bi-file-earmark-pdf"></i> Issue certificate
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <div th:if="${#lists.isEmpty(templates)}" class="no-cert-box">
+                                            <i class="bi bi-info-circle"></i>
+                                            <span>No internship certificate templates yet. Design one to issue
+                                                certificates.</span>
+                                        </div>
+
+                                        <a th:href="@{/admin-design}" class="btn-design">
+                                            <i class="bi bi-palette"></i>
+                                            <span
+                                                th:text="${#lists.isEmpty(templates) ? 'Design a template' : 'Manage templates'}">Design
+                                                a template</span>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div th:if="${app.certificateGenerated}" class="done-box">
+                                    <i class="bi bi-patch-check-fill"></i>
+                                    Certificate issued. Internship completed.
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </main>
         </div>
-
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>

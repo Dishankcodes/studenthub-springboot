@@ -66,6 +66,7 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			    FROM Course c
 			    LEFT JOIN FETCH c.modules m
 			    LEFT JOIN FETCH m.lessons l
+			    LEFT JOIN FETCH l.quiz
 			    WHERE c.courseId = :courseId
 			      AND c.status = :status
 			""")
@@ -79,24 +80,24 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 
 	@Query("""
 			SELECT c.title,
-			       COUNT(e),
-			       0,
-			       COALESCE(SUM(c.price), 0)
+			       COUNT(DISTINCT e),
+			       (SELECT AVG(f.rating) FROM CourseFeedback f WHERE f.course = c),
+			       COUNT(DISTINCT e) * COALESCE(c.price, 0)
 			FROM Course c
 			LEFT JOIN c.enrollments e
 			WHERE c.teacher.teacherId = :teacherId
 			GROUP BY c.courseId, c.title, c.price
-			ORDER BY COUNT(e) DESC
+			ORDER BY COUNT(DISTINCT e) DESC
 			""")
 			List<Object[]> findTopCoursesByEnrollment(Integer teacherId);
 	@Query("""
 			SELECT c.title,
 			       COUNT(e),
-			       COALESCE(SUM(c.price), 0)
+			       COUNT(e) * COALESCE(c.price, 0)
 			FROM Course c
 			LEFT JOIN c.enrollments e
 			WHERE c.teacher.teacherId = :teacherId
-			GROUP BY c.courseId, c.title
+			GROUP BY c.courseId, c.title, c.price
 			""")
 	List<Object[]> getCourseIncomeStats(Integer teacherId);
 

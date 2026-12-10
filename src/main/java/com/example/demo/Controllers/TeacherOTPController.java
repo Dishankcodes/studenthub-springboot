@@ -1,6 +1,7 @@
 package com.example.demo.Controllers;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import java.security.SecureRandom;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -8,21 +9,41 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.Service.EmailService;
+import com.example.demo.entity.Teacher;
+import com.example.demo.enums.TeacherStatus;
 import com.example.demo.repository.TeacherRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class TeacherOTPController {
 
-	@Autowired
-	private EmailService mailService;
+	private static final int MAX_ATTEMPTS = 5;
+	private static final long OTP_VALIDITY_MS = 5 * 60 * 1000;
+	private static final long RESEND_WAIT_MS = 30_000;
+	private static final int MAX_SENDS = 5;
 
-	@Autowired
-	private TeacherRepository teacherRepo;
+	private final SecureRandom random = new SecureRandom();
+	private final EmailService mailService;
+	private final TeacherRepository teacherRepo;
+
+	public TeacherOTPController(EmailService mailService, TeacherRepository teacherRepo) {
+		this.mailService = mailService;
+		this.teacherRepo = teacherRepo;
+	}
 
 	private String generateOtp() {
-		return String.valueOf((int) (Math.random() * 900000) + 100000);
+		return String.valueOf(100000 + random.nextInt(900000));
+	}
+
+	private void clearOtp(HttpSession session) {
+		session.removeAttribute("OTP");
+		session.removeAttribute("OTP_TIME");
+		session.removeAttribute("OTP_LAST_SENT");
+		session.removeAttribute("OTP_EMAIL");
+		session.removeAttribute("OTP_ATTEMPTS");
+		session.removeAttribute("OTP_SENDS");
 	}
 
 	@GetMapping("/teacher-otp")
@@ -36,64 +57,85 @@ public class TeacherOTPController {
 	@PostMapping("/teacher-send-otp")
 	public String sendOtp(@RequestParam String email, HttpSession session, RedirectAttributes redirectAttributes) {
 
-		if (!teacherRepo.existsByEmail(email)) {
+		Teacher teacher = teacherRepo.findByemail(email.trim());
+		if (teacher == null) {
+			teacher = teacherRepo.findByemail(email.trim().toLowerCase());
+		}
+		if (teacher == null) {
 			redirectAttributes.addFlashAttribute("error", "Email not registered");
 			return "redirect:/teacher-auth";
 		}
+		if (teacher.getStatus() != null && teacher.getStatus() != TeacherStatus.ACTIVE) {
+			redirectAttributes.addFlashAttribute("error", "Your account is " + teacher.getStatus().name().toLowerCase()
+					+ ". Please contact the admin.");
+			return "redirect:/teacher-auth";
+		}
+
+		Long lastSent = (Long) session.getAttribute("OTP_LAST_SENT");
+		long now = System.currentTimeMillis();
+		if (lastSent != null && now - lastSent < RESEND_WAIT_MS && teacher.getEmail().equals(session.getAttribute("OTP_EMAIL"))) {
+			redirectAttributes.addFlashAttribute("error", "Please wait before requesting a new OTP.");
+			return "redirect:/teacher-otp";
+		}
 
 		String otp = generateOtp();
-		long now = System.currentTimeMillis();
 
 		session.setAttribute("OTP", otp);
-		session.setAttribute("OTP_EMAIL", email);
+		session.setAttribute("OTP_EMAIL", teacher.getEmail());
 		session.setAttribute("OTP_TIME", now);
 		session.setAttribute("OTP_LAST_SENT", now);
+		session.setAttribute("OTP_ATTEMPTS", 0);
+		session.setAttribute("OTP_SENDS", 1);
 
-		mailService.sendOtp(email, otp);
+		mailService.sendOtp(teacher.getEmail(), otp);
 
 		redirectAttributes.addFlashAttribute("otpSent", true);
 		return "redirect:/teacher-otp";
 	}
 
 	@PostMapping("/teacher-verify-otp")
-	public String verifyOtp(@RequestParam String otp, HttpSession session, RedirectAttributes redirectAttributes) {
+	public String verifyOtp(@RequestParam String otp, HttpServletRequest request,
+			RedirectAttributes redirectAttributes) {
 
+		HttpSession session = request.getSession();
 		String sessionOtp = (String) session.getAttribute("OTP");
 		Long time = (Long) session.getAttribute("OTP_TIME");
+		Integer attempts = (Integer) session.getAttribute("OTP_ATTEMPTS");
+		attempts = attempts == null ? 0 : attempts;
 
-		if (sessionOtp == null || time == null) {
-			redirectAttributes.addFlashAttribute("error", "OTP expired");
+		if (sessionOtp == null || time == null || System.currentTimeMillis() - time > OTP_VALIDITY_MS) {
+			session.removeAttribute("OTP");
+			redirectAttributes.addFlashAttribute("error", "OTP expired. Please request a new one.");
 			return "redirect:/teacher-otp";
 		}
 
-		if (System.currentTimeMillis() - time > 5 * 60 * 1000) {
-			redirectAttributes.addFlashAttribute("error", "OTP expired");
-			return "redirect:/teacher-otp";
-		}
-
-		if (!otp.equals(sessionOtp)) {
-			redirectAttributes.addFlashAttribute("error", "Invalid OTP");
+		if (!sessionOtp.equals(otp == null ? "" : otp.trim())) {
+			attempts++;
+			session.setAttribute("OTP_ATTEMPTS", attempts);
+			if (attempts >= MAX_ATTEMPTS) {
+				clearOtp(session);
+				redirectAttributes.addFlashAttribute("error", "Too many wrong attempts. Please log in again.");
+				return "redirect:/teacher-auth";
+			}
+			redirectAttributes.addFlashAttribute("error",
+					"Invalid OTP (" + (MAX_ATTEMPTS - attempts) + " attempts left)");
 			return "redirect:/teacher-otp";
 		}
 
 		String email = (String) session.getAttribute("OTP_EMAIL");
-
-		var teacher = teacherRepo.findByemail(email);
+		Teacher teacher = teacherRepo.findByemail(email);
 		if (teacher == null) {
+			clearOtp(session);
 			redirectAttributes.addFlashAttribute("error", "Teacher not found");
 			return "redirect:/teacher-auth";
 		}
 
+		clearOtp(session);
+		request.changeSessionId(); // prevent session fixation
 		session.setAttribute("TEACHER_LOGGED_IN", true);
 		session.setAttribute("teacherId", teacher.getTeacherId());
 
-		session.removeAttribute("OTP");
-		session.removeAttribute("OTP_TIME");
-		session.removeAttribute("OTP_LAST_SENT");
-		session.removeAttribute("OTP_EMAIL");
-
 		return "redirect:/teacher-dashboard";
-
 	}
 
 	@PostMapping("/teacher-resend-otp")
@@ -101,6 +143,8 @@ public class TeacherOTPController {
 
 		String email = (String) session.getAttribute("OTP_EMAIL");
 		Long lastSent = (Long) session.getAttribute("OTP_LAST_SENT");
+		Integer sends = (Integer) session.getAttribute("OTP_SENDS");
+		sends = sends == null ? 0 : sends;
 
 		if (email == null) {
 			redirectAttributes.addFlashAttribute("error", "Session expired. Please login again.");
@@ -109,9 +153,14 @@ public class TeacherOTPController {
 
 		long now = System.currentTimeMillis();
 
-		if (lastSent != null && (now - lastSent) < 30_000) {
+		if (lastSent != null && (now - lastSent) < RESEND_WAIT_MS) {
 			redirectAttributes.addFlashAttribute("error", "Please wait before requesting a new OTP.");
 			return "redirect:/teacher-otp";
+		}
+		if (sends >= MAX_SENDS) {
+			clearOtp(session);
+			redirectAttributes.addFlashAttribute("error", "Too many OTP requests. Please log in again later.");
+			return "redirect:/teacher-auth";
 		}
 
 		String newOtp = generateOtp();
@@ -119,6 +168,8 @@ public class TeacherOTPController {
 		session.setAttribute("OTP", newOtp);
 		session.setAttribute("OTP_TIME", now);
 		session.setAttribute("OTP_LAST_SENT", now);
+		session.setAttribute("OTP_ATTEMPTS", 0);
+		session.setAttribute("OTP_SENDS", sends + 1);
 
 		mailService.sendOtp(email, newOtp);
 

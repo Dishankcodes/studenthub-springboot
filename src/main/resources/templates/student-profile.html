@@ -798,6 +798,8 @@
                     </a>
                 </div>
             </div>
+            <p th:if="${profileError}" th:text="${profileError}" class="error"></p>
+            <p th:if="${profileSuccess}" th:text="${profileSuccess}" style="color:#16a34a;font-weight:500;"></p>
             <div th:if="${editMode == null or editMode == false}" class="profile-info">
 
                 <div class="info-box">
@@ -876,7 +878,7 @@
                 </button>
             </div>
 
-            <div id="passwordCard" class="action-card hidden">
+            <div id="passwordCard" class="action-card" th:classappend="${passwordError == null and passwordSuccess == null} ? 'hidden'">
                 <p th:if="${passwordError}" class="error">
                     <i class="bi bi-exclamation-circle"></i>
                     <span th:text="${passwordError}"></span>
@@ -909,7 +911,7 @@
                 </form>
             </div>
 
-            <div id="emailCard" class="action-card hidden">
+            <div id="emailCard" class="action-card" th:classappend="${emailError == null and emailSuccess == null} ? 'hidden'">
                 <p th:if="${emailError}" class="error">
                     <i class="bi bi-exclamation-circle"></i>
                     <span th:text="${emailError}"></span>
