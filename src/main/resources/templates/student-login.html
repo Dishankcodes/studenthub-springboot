@@ -39,6 +39,24 @@
             color: #6b7280;
             font-size: 16px;
         }
+
+        .forgot-password {
+            width: 100%;
+            max-width: 380px;
+            text-align: right;
+            margin: 2px 0 6px;
+        }
+
+        .forgot-password a {
+            color: #1d63ff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
     </style>
     <title>Sign in / Sign up Form</title>
 </head>
@@ -60,6 +78,8 @@
                     </p>
                     <p th:if="${param.success}" style="color:green; margin-bottom:10px;">
                         Account created. Please sign in.</p>
+                    <p th:if="${param.reset}" style="color:green; margin-bottom:10px;">
+                        Password changed. Sign in with your new password.</p>
 
                     <div class="input-field">
                         <i class="bi bi-person"></i>
@@ -70,10 +90,9 @@
                         <input type="password" name="password" placeholder="Password" required>
                         <i class="bi bi-eye toggle-eye"></i>
                     </div>
-                    <!--  	<div class="forgot-password">
-						<a th:href="@{/forgot-password}">Forgot Password?</a>
-					</div>
--->
+                    <div class="forgot-password">
+                        <a th:href="@{/student-forgot-password}">Forgot password?</a>
+                    </div>
                     <input type="submit" value="Login" class="btn solid" />
                 </form>
 

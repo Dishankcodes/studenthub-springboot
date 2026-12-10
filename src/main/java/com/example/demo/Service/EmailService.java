@@ -56,7 +56,37 @@ public class EmailService {
 
         mailSender.send(message);
     }
-    
+
+    // ================= PASSWORD RESET =================
+    /**
+     * Sent in the background so the forgot-password page answers in the same
+     * time whether or not the email belongs to an account.
+     */
+    @Async
+    public void sendPasswordResetCode(String toEmail, String name, String code) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(toEmail);
+        message.setSubject("EduPlatform password reset code");
+
+        message.setText(
+                "Dear " + safe(name) + ",\n\n" +
+
+                "We received a request to reset the password for your EduPlatform student account.\n\n" +
+
+                "Your reset code is: " + code + "\n\n" +
+
+                "The code is valid for 10 minutes and can be used once.\n\n" +
+
+                "If you did not ask for this, ignore this email. Your password stays the same.\n\n" +
+
+                "Best Regards,\nEduPlatform Team"
+        );
+
+        sendQuietly(message);
+    }
+
     @Async
     public void sendAcceptedMail(String toEmail, String name, String title) {
 

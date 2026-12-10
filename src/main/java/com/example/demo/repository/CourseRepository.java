@@ -2,6 +2,8 @@ package com.example.demo.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -33,7 +35,11 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 
 	List<Course> findAllWithStructure(@Param("id") Integer id);
 
-	@Query("""
+	/**
+	 * Admin course list, one page at a time. q is lower-cased ('' = any) and matches
+	 * the title or the instructor; status/type null = any. Newest first.
+	 */
+	@Query(value = """
 			SELECT new com.example.demo.dto.AdminCourseSummaryDTO(
 			    c.courseId,
 			    c.title,
@@ -50,16 +56,21 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			LEFT JOIN c.modules m
 			LEFT JOIN m.lessons l
 			LEFT JOIN l.quiz q
-			GROUP BY
-			    c.courseId,
-			    c.title,
-			    t.firstname,
-			    t.lastname,
-			    c.status,
-			    c.type,
-			    c.price
+			WHERE (:q = '' OR LOWER(c.title) LIKE CONCAT('%', :q, '%')
+			               OR LOWER(CONCAT(t.firstname, ' ', t.lastname)) LIKE CONCAT('%', :q, '%'))
+			  AND (:status IS NULL OR c.status = :status)
+			  AND (:type IS NULL OR c.type = :type)
+			GROUP BY c.courseId, c.title, t.firstname, t.lastname, c.status, c.type, c.price
+			ORDER BY c.courseId DESC
+			""", countQuery = """
+			SELECT COUNT(c) FROM Course c LEFT JOIN c.teacher t
+			WHERE (:q = '' OR LOWER(c.title) LIKE CONCAT('%', :q, '%')
+			               OR LOWER(CONCAT(t.firstname, ' ', t.lastname)) LIKE CONCAT('%', :q, '%'))
+			  AND (:status IS NULL OR c.status = :status)
+			  AND (:type IS NULL OR c.type = :type)
 			""")
-	List<AdminCourseSummaryDTO> fetchAdminCourseSummary();
+	Page<AdminCourseSummaryDTO> searchAdminCourseSummary(@Param("q") String q, @Param("status") CourseStatus status,
+			@Param("type") CourseType type, Pageable pageable);
 
 	@Query("""
 			    SELECT DISTINCT c
