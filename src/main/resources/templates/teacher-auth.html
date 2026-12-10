@@ -457,6 +457,10 @@
             <form th:action="@{/teacher-send-otp}" class="login-form validate-form" method="post">
 
                 <div class="login-title">Teacher Login</div>
+                <div th:if="${param.registered}"
+                    style="color:#15803d; font-size:14px; text-align:center; margin-bottom:15px;">
+                    Registration successful. Enter your email to get a login OTP.
+                </div>
                 <div th:if="${error}" style="color:red; font-size:14px; text-align:center; margin-bottom:15px;">
                     <i class="fa fa-exclamation-circle"></i>
                     <span th:text="${error}"></span>
@@ -471,7 +475,7 @@
                 <button class="login-btn">Validate</button>
 
                 <div class="text-center">
-                    <a href="@{teacher-forgot}">Forget Email?</a>
+                    <a href="mailto:support@eduplatform.com">Forgot your registered email? Contact support</a>
                 </div>
 
                 <div class="text-center" style="margin-top:40px;">

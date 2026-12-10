@@ -58,6 +58,8 @@
                     <h2 class="title">Sign in</h2>
                     <p th:if="${loginError}" style="color:red; margin-bottom:10px;" th:text="${loginError}">
                     </p>
+                    <p th:if="${param.success}" style="color:green; margin-bottom:10px;">
+                        Account created. Please sign in.</p>
 
                     <div class="input-field">
                         <i class="bi bi-person"></i>
@@ -73,13 +75,6 @@
 					</div>
 -->
                     <input type="submit" value="Login" class="btn solid" />
-                    <p class="social-text">Or Sign in with social platforms</p>
-                    <div class="social-media">
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-instagram"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-twitter"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-google"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-linkedin"></i></a>
-                    </div>
                 </form>
 
 
@@ -89,7 +84,6 @@
                     <p th:if="${signupError}" style="color:red" th:text="${signupError}"></p>
 
                     <!-- success message -->
-                    <p th:if="${success}" style="color:green" th:text="${success}"></p>
                     <div class="input-field">
                         <i class="bi bi-person"></i>
                         <input type="text" th:field="*{fullname}" placeholder="Full Name" required>
@@ -109,13 +103,6 @@
                         <i class="bi bi-eye toggle-eye"></i>
                     </div>
                     <input type="submit" class="btn" value="Sign up" />
-                    <p class="social-text">Or Sign up with social platforms</p>
-                    <div class="social-media">
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-instagram"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-twitter"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-google"></i></a>
-                        <a th:href="@{/}" class="social-icon"><i class="bi bi-linkedin"></i></a>
-                    </div>
                 </form>
             </div>
         </div>
@@ -162,13 +149,13 @@
                 <a th:href="@{/}">Home</a>
                 <a th:href="@{/courses}">Courses</a>
                 <a th:href="@{/career}">Careers</a>
-                <a th:href="@{/contact}">Contact</a>
+                <a href="mailto:support@eduplatform.com">Contact</a>
             </div>
             <div class="footer-col">
                 <h4>Learning</h4>
                 <a th:href="@{/student-course}">Java Development</a>
                 <a th:href="@{/student-course}">Web Development</a>
-                <a th:href="@{/student-couse}">Data Science</a>
+                <a th:href="@{/courses}">Data Science</a>
                 <a th:href="@{/student-course}">AI-Machine Learning</a>
                 <a th:href="@{/student-course}">UI / UX Design</a>
             </div>

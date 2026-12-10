@@ -31,6 +31,34 @@
             background: #4481eb;
         }
 
+        /* tablet / small laptop: logo + role buttons on top, links on a second row */
+        @media (max-width: 1100px) {
+            .navbar {
+                flex-wrap: wrap;
+                padding: 16px 32px;
+                row-gap: 12px;
+            }
+            .navbar nav {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+                gap: 24px;
+            }
+            .navbar nav a {
+                white-space: nowrap;
+            }
+            .navbar .auth-btns {
+                display: flex;
+                flex-wrap: nowrap;
+            }
+            .navbar .auth-btns button {
+                margin-left: 6px;
+                padding: 8px 14px;
+                white-space: nowrap;
+            }
+        }
+
+
         .logo {
             font-size: 26px;
             font-weight: 700;
@@ -477,13 +505,13 @@
             <div class="footer-col">
                 <h4>Quick Links</h4>
                 <a th:href="@{/}">Home</a> <a th:href="@{/courses}">Courses</a> <a th:href="@{/career}">Careers</a> <a
-                    th:href="@{/contact}">Contact</a>
+                    href="mailto:support@eduplatform.com">Contact</a>
             </div>
             <div class="footer-col">
                 <h4>Learning</h4>
                 <a th:href="@{/student-course}">Java Development</a>
                 <a th:href="@{/student-course}">Web Development</a>
-                <a th:href="@{/student-couse}">Data Science</a>
+                <a th:href="@{/courses}">Data Science</a>
                 <a th:href="@{/student-course}">AI & Machine Learning</a>
                 <a th:href="@{/student-course}">UI / UX Design</a>
             </div>

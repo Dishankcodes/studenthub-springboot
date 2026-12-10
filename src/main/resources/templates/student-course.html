@@ -8,7 +8,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link th:href="@{/css/student-style/student_sidebar.css}" rel="stylesheet">
 
-    <link href="student-sidebar.css" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -494,7 +493,7 @@
         <a th:href="@{/student-internships}"><i class="bi bi-briefcase"></i><span>Internships</span></a>
         <a th:href="@{/student-search}"><i class="bi bi-search"></i><span>Search Users</span></a>
         <a th:href="@{/student-profile}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
-        <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        <a th:href="@{/student-logout}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
     <div class="overlay" id="overlay"></div>
@@ -554,7 +553,7 @@
             </div>
 
             <div id="resultCount" class="result-count">
-                Showing <span id="countNumber">0</span> courses
+                Showing <span id="countNumber">0</span> <span class="countNoun" data-one="course" data-many="courses">courses</span>
             </div>
             <div th:if="${courses == null or #lists.isEmpty(courses)}" class="empty-state">
 
@@ -735,6 +734,8 @@
                 });
 
                 countNumber.innerText = visibleCount;
+
+                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visibleCount === 1 ? n.dataset.one : n.dataset.many);
 
                 if (visibleCount === 0) {
                     emptyState.style.display = "block";

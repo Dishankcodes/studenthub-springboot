@@ -87,7 +87,16 @@ public class TeacherOTPController {
 		session.setAttribute("OTP_ATTEMPTS", 0);
 		session.setAttribute("OTP_SENDS", 1);
 
-		mailService.sendOtp(teacher.getEmail(), otp);
+		try {
+			mailService.sendOtp(teacher.getEmail(), otp);
+		} catch (RuntimeException e) {
+			// mail server down / bad credentials: show a message instead of a 500 page
+			session.removeAttribute("OTP");
+			session.removeAttribute("OTP_LAST_SENT");
+			redirectAttributes.addFlashAttribute("error",
+					"We couldn't send the OTP email right now. Please try again in a few minutes.");
+			return "redirect:/teacher-auth";
+		}
 
 		redirectAttributes.addFlashAttribute("otpSent", true);
 		return "redirect:/teacher-otp";
@@ -171,7 +180,14 @@ public class TeacherOTPController {
 		session.setAttribute("OTP_ATTEMPTS", 0);
 		session.setAttribute("OTP_SENDS", sends + 1);
 
-		mailService.sendOtp(email, newOtp);
+		try {
+			mailService.sendOtp(email, newOtp);
+		} catch (RuntimeException e) {
+			session.removeAttribute("OTP_LAST_SENT");
+			redirectAttributes.addFlashAttribute("error",
+					"We couldn't send the OTP email right now. Please try again in a few minutes.");
+			return "redirect:/teacher-otp";
+		}
 
 		redirectAttributes.addFlashAttribute("otpResent", true);
 		return "redirect:/teacher-otp";

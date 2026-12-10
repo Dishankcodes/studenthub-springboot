@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import com.example.demo.entity.Teacher;
 import com.example.demo.enums.CourseStatus;
+import com.example.demo.enums.CourseType;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.InstructorFeedbackRepository;
@@ -50,11 +51,9 @@ public class TeacherDashboardController {
 
 	    // ================= 🌍 PLATFORM =================
 
-	    long platformFreeCourses = courseRepo
-	    	    .countByPriceLessThanEqualAndStatus(0.0, CourseStatus.PUBLISHED);
+	    long platformFreeCourses = courseRepo.countByTypeAndStatus(CourseType.free, CourseStatus.PUBLISHED);
 
-	    long platformPaidCourses = courseRepo
-	    	    .countByPriceGreaterThanAndStatus(0.0, CourseStatus.PUBLISHED);
+	    long platformPaidCourses = courseRepo.countByTypeAndStatus(CourseType.paid, CourseStatus.PUBLISHED);
 
 	    long platformCourses = platformFreeCourses + platformPaidCourses;
 
@@ -67,13 +66,9 @@ public class TeacherDashboardController {
 
 	    // ================= 👨‍🏫 TEACHER =================
 
-	    long teacherFreeCourses = courseRepo
-	    	    .countByTeacherTeacherIdAndPriceLessThanEqualAndStatus(
-	    	        teacherId, 0.0, CourseStatus.PUBLISHED);
+	    long teacherFreeCourses = courseRepo.countByTeacherTeacherIdAndTypeAndStatus(teacherId, CourseType.free, CourseStatus.PUBLISHED);
 
-	    	long teacherPaidCourses = courseRepo
-	    	    .countByTeacherTeacherIdAndPriceGreaterThanAndStatus(
-	    	        teacherId, 0.0, CourseStatus.PUBLISHED);
+	    	long teacherPaidCourses = courseRepo.countByTeacherTeacherIdAndTypeAndStatus(teacherId, CourseType.paid, CourseStatus.PUBLISHED);
 	    long teacherCourses = teacherFreeCourses + teacherPaidCourses;
 
 	    long teacherStudents = enrollmentRepo.countDistinctStudentsByTeacher(teacherId);

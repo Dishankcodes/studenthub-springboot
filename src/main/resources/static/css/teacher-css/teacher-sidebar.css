@@ -389,9 +389,12 @@
   /* ===== TOGGLE BUTTON FIX ===== */
   .sidebar-toggle {
     position: relative;
+    top: 0;
     left: 0 !important;
     margin: 0;
-    font-size: 20px;
+    padding: 4px 6px;
+    font-size: 24px;
+    line-height: 1;
   }
 
   /* ===== PAGE TITLE ===== */

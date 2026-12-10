@@ -327,6 +327,10 @@ public class AdminInternshipTestController {
 		List<InternshipTestAttempt> attempts = attemptRepo.findByInternship_Id(internshipId);
 
 		model.addAttribute("attempts", attempts);
+		// attempts whose application is still TEST_SUBMITTED have not been evaluated yet
+		model.addAttribute("pendingAppIds", applicationRepo
+				.findByInternship_IdAndStatusIn(internshipId, List.of(ApplicationStatus.TEST_SUBMITTED)).stream()
+				.map(InternshipApplication::getId).collect(java.util.stream.Collectors.toSet()));
 		model.addAttribute("internshipId", internshipId);
 
 		return "admin-test-results";

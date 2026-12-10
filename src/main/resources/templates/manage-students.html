@@ -366,7 +366,7 @@
 
                 </div>
                 <div id="resultCount" class="result-count">
-                    Showing <span id="countNumber">0</span> students
+                    Showing <span id="countNumber">0</span> <span class="countNoun" data-one="student" data-many="students">students</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped mt-3">
@@ -460,6 +460,8 @@
                 });
 
                 countNumber.innerText = visibleCount;
+
+                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visibleCount === 1 ? n.dataset.one : n.dataset.many);
 
                 if (visibleCount === 0) {
                     emptyState.style.display = "flex";

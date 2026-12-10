@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import com.example.demo.dto.AdminCourseSummaryDTO;
 import com.example.demo.entity.Course;
 import com.example.demo.enums.CourseStatus;
+import com.example.demo.enums.CourseType;
 
 public interface CourseRepository extends JpaRepository<Course, Integer> {
 
@@ -104,16 +105,12 @@ public interface CourseRepository extends JpaRepository<Course, Integer> {
 			""")
 	List<Course> findPopularCourses();
 
-	long countByPriceLessThanEqualAndStatus(double price, CourseStatus status);
-
-	long countByPriceGreaterThanAndStatus(double price, CourseStatus status);
+	long countByTypeAndStatus(CourseType type, CourseStatus status);
 
 	// ===== TEACHER COUNTS =====
 
+	long countByTeacherTeacherIdAndTypeAndStatus(Integer teacherId, CourseType type, CourseStatus status);
 
-	long countByTeacherTeacherIdAndPriceLessThanEqualAndStatus(
-	        Integer teacherId, double price, CourseStatus status);
-
-	long countByTeacherTeacherIdAndPriceGreaterThanAndStatus(
-	        Integer teacherId, double price, CourseStatus status);
+	@Query("SELECT c.status, COUNT(c) FROM Course c GROUP BY c.status")
+	List<Object[]> countGroupedByStatus();
 }

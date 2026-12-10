@@ -411,7 +411,7 @@
                 </div>
                 <div class="profile-dropdown" id="profileDropdown">
                     <a th:href="@{/teacher-profile}">Profile</a>
-                    <a href="@{/logout}">Logout</a>
+                    <a th:href="@{/logout}">Logout</a>
                 </div>
             </div>
         </header>
@@ -462,7 +462,7 @@
                     </div>
 
                     <div class="course-meta">
-                        <span><i class="bi bi-people"></i> 620</span>
+                        <span><i class="bi bi-people"></i> <span th:text="${enrollmentCounts.getOrDefault(course.courseId, 0L)}">0</span></span>
                         <span>
                             <i class="bi bi-currency-rupee"></i>
                             <span th:text="${course.type.name() == 'free' ? 'Free' : course.price}"></span>

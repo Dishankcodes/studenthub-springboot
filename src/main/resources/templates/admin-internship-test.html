@@ -990,7 +990,11 @@
                             <a th:href="@{/manage-internships}" class="ip-btn ip-btn-ghost">
                                 <i class="bi bi-arrow-left"></i> Back to internships
                             </a>
-                            <form th:if="${test != null and internship.hasTest}"
+                            <span th:if="${test != null and internship.hasTest and test.active}"
+                                class="ip-btn ip-btn-ghost" style="cursor:default; color:#4ade80; border-color:rgba(74,222,128,.4);">
+                                <i class="bi bi-broadcast"></i> Test is live
+                            </span>
+                            <form th:if="${test != null and internship.hasTest and !test.active}"
                                 th:action="@{/admin-internship-test/confirm}" method="post">
                                 <input type="hidden" name="internshipId" th:value="${internship.id}">
                                 <button type="submit" class="ip-btn ip-btn-primary">

@@ -890,7 +890,7 @@
                         </div>
 
                         <p class="ip-desc result-count" id="resultCount" style="margin:0 0 12px;">
-                            Showing <span id="countNumber" th:text="${#lists.size(applications)}">0</span> applicants
+                            Showing <span id="countNumber" th:text="${#lists.size(applications)}">0</span> <span class="countNoun" data-one="applicant" data-many="applicants" th:text="${#lists.size(applications) == 1 ? 'applicant' : 'applicants'}">applicants</span>
                         </p>
 
                         <div class="ip-table-wrap">
@@ -1028,6 +1028,7 @@
                 });
                 noMatch.style.display = visible === 0 ? "block" : "none";
                 if (countNumber) countNumber.textContent = visible;
+                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visible === 1 ? n.dataset.one : n.dataset.many);
             }
 
             search.addEventListener("input", applyFilter);

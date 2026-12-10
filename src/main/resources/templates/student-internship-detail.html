@@ -341,7 +341,7 @@
         <a th:href="@{/student-chat}"><i class="bi bi-chat"></i><span>Doubts Chat</span></a>
         <a th:href="@{/student-internships}" class="active"><i class="bi bi-briefcase"></i><span>Internships</span></a>
         <a th:href="@{/student-profile}"><i class="bi bi-person-circle"></i><span>Profile</span></a>
-        <a th:href="@{/student-login}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+        <a th:href="@{/student-logout}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
 
     </div>
     <div class="overlay" id="overlay"></div>
@@ -420,7 +420,7 @@
             <div class="detail-header">
                 <h1 th:text="${internship.title}"></h1>
                 <p class="company">EduPlatform</p>
-                <p th:text="${app != null ? app.status.name() : 'NOT APPLIED'}"></p>
+                <p th:text="${app != null ? #strings.toUpperCase(#strings.replace(app.status.name(), '_', ' ')) : 'NOT APPLIED'}"></p>
                 <div class="meta">
                     <span>
                         <i class="bi bi-geo-alt"></i>
@@ -454,7 +454,9 @@
                 <h3>Responsibilities</h3>
 
                 <ul th:if="${internship.responsibilities != null and internship.responsibilities != ''}">
-                    <li th:each="r : ${#strings.arraySplit(internship.responsibilities, '\n')}" th:text="${r}"></li>
+                    <th:block th:each="r : ${internship.responsibilities.split('\r?\n')}">
+                        <li th:if="${!#strings.isEmpty(#strings.trim(r))}" th:text="${#strings.trim(#strings.replace(r, '•', ''))}"></li>
+                    </th:block>
                 </ul>
 
                 <!-- IF EMPTY -->
