@@ -1,8 +1,5 @@
 package com.example.demo.controller;
 
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -119,13 +116,10 @@ public class AdminSelectionController {
 		return "redirect:/admin-final-selection?internshipId=" + app.getInternship().getId();
 	}
 
-	/** Loads an image referenced by a public "/uploads/..." URL, or null if it is missing on disk. */
+	/** Loads an image referenced by a public "/uploads/..." URL, or null if it is missing. */
 	private Image loadUploadedImage(String publicUrl) throws Exception {
-		Path p = storage.toPath(publicUrl);
-		if (p == null || !Files.isRegularFile(p)) {
-			return null;
-		}
-		return Image.getInstance(p.toString());
+		byte[] data = storage.read(publicUrl);
+		return data == null ? null : Image.getInstance(data);
 	}
 
 	private String generateInternshipPdf(Student student, Internships internship, CertificateTemplate template)
@@ -133,12 +127,12 @@ public class AdminSelectionController {
 
 		// NOTE: keep the "certificates/student-{id}/..." layout - access control relies on it
 		String subDir = "certificates/student-" + student.getStudid() + "/internship-" + internship.getId();
-		Path pdfPath = storage.dir(subDir).resolve("internship-certificate.pdf");
 
 		com.lowagie.text.Rectangle pageSize = PageSize.A4.rotate();
 		Document document = new Document(pageSize);
 
-		try (OutputStream out = Files.newOutputStream(pdfPath)) {
+		java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+		{
 			PdfWriter writer = PdfWriter.getInstance(document, out);
 			document.open();
 			try {
@@ -190,7 +184,7 @@ public class AdminSelectionController {
 			}
 		}
 
-		return "/uploads/" + subDir + "/internship-certificate.pdf";
+		return storage.save(subDir, "internship-certificate.pdf", out.toByteArray());
 	}
 
 	@PostMapping("/admin/give-certificate")

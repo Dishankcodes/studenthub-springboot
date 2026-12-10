@@ -2,27 +2,34 @@ package com.example.demo.service;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+
+import com.cloudinary.Cloudinary;
 
 /**
  * Single place for saving uploaded files safely.
  *
  * - The original filename is sanitised (no path separators, no "..", no odd characters).
  * - Only whitelisted extensions are accepted per file kind (no .html/.svg/.js etc.).
- * - The final path is verified to stay inside the upload folder.
+ * - The final path is verified to stay inside the upload area.
  *
- * Returned value is the public URL, e.g. "/uploads/profile/1700000000_photo.png".
+ * Files are always referred to by their app URL, e.g. "/uploads/profile/1700000000_photo.png".
+ * Where the bytes live depends on configuration: Cloudinary when CLOUDINARY_URL is set,
+ * otherwise the local upload folder.
  */
 @Service
 public class FileStorageService {
+
+	private static final Logger log = LoggerFactory.getLogger(FileStorageService.class);
 
 	public enum Kind {
 		IMAGE(Set.of("png", "jpg", "jpeg", "gif", "webp")),
@@ -39,32 +46,59 @@ public class FileStorageService {
 	}
 
 	private final Path root;
+	private final UploadStore store;
 
-	public FileStorageService(@Value("${app.upload-dir:uploads}") String uploadDir) {
+	@Autowired
+	public FileStorageService(@Value("${app.upload-dir:uploads}") String uploadDir,
+			@Value("${app.storage.cloudinary-url:}") String cloudinaryUrl,
+			@Value("${app.storage.cloudinary-folder:eduplatform}") String cloudinaryFolder) {
 		this.root = Path.of(uploadDir).toAbsolutePath().normalize();
+		if (cloudinaryUrl != null && !cloudinaryUrl.isBlank()) {
+			Cloudinary cloudinary = new Cloudinary(cloudinaryUrl.trim());
+			this.store = new CloudinaryUploadStore(cloudinary, cloudinaryFolder);
+			log.info("Uploads are stored on Cloudinary (cloud '{}', folder '{}')", cloudinary.config.cloudName,
+					cloudinaryFolder);
+		} else {
+			this.store = new LocalUploadStore(root);
+			log.info("Uploads are stored on local disk in {}", root);
+		}
 	}
 
+	/** Local-disk storage in the given folder. */
+	public FileStorageService(String uploadDir) {
+		this(uploadDir, "", "");
+	}
+
+	/** For tests: any store. */
+	FileStorageService(String uploadDir, UploadStore store) {
+		this.root = Path.of(uploadDir).toAbsolutePath().normalize();
+		this.store = store;
+	}
+
+	/** True when files live on Cloudinary rather than this server's disk. */
+	public boolean isRemote() {
+		return !(store instanceof LocalUploadStore);
+	}
+
+	/** The local upload folder (only used when files are stored on disk). */
 	public Path getRoot() {
 		return root;
 	}
 
-	/** Resolves a sub-folder (e.g. "profile" or "lesson-videos/12") inside the upload root. */
-	public Path dir(String subDir) throws IOException {
-		Path dir = root.resolve(subDir).normalize();
-		if (!dir.startsWith(root)) {
-			throw new IllegalArgumentException("Invalid upload folder");
-		}
-		Files.createDirectories(dir);
-		return dir;
-	}
-
-	/** Maps a public "/uploads/..." URL back to a file on disk (or null if outside the root). */
+	/** Maps a public "/uploads/..." URL to a file on local disk (or null if invalid). Local storage only. */
 	public Path toPath(String publicUrl) {
-		if (publicUrl == null || !publicUrl.startsWith("/uploads/")) {
+		String key = keyOf(publicUrl);
+		if (key == null) {
 			return null;
 		}
-		Path p = root.resolve(publicUrl.substring("/uploads/".length())).normalize();
+		Path p = root.resolve(key).normalize();
 		return p.startsWith(root) ? p : null;
+	}
+
+	/** Where a browser should be redirected to fetch this file, or null when this app serves it. */
+	public String deliveryUrl(String publicUrl) {
+		String key = keyOf(publicUrl);
+		return key == null ? null : store.deliveryUrl(key);
 	}
 
 	public String store(MultipartFile file, String subDir, Kind kind) throws IOException {
@@ -82,27 +116,70 @@ public class FileStorageService {
 		}
 
 		String name = (prefix != null ? prefix + "_" : "") + System.currentTimeMillis() + "_" + clean;
-		Path dir = dir(subDir);
-		Path target = dir.resolve(name).normalize();
-		if (!target.startsWith(dir)) {
-			throw new IllegalArgumentException("Invalid file name");
-		}
+		String key = key(subDir, name);
 		try (InputStream in = file.getInputStream()) {
-			Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+			store.put(key, in, file.getSize());
 		}
-		String sub = subDir.replace('\\', '/');
-		return "/uploads/" + (sub.endsWith("/") ? sub : sub + "/") + name;
+		return "/uploads/" + key;
+	}
+
+	/** Saves generated content (e.g. a certificate PDF), replacing any file with the same name. */
+	public String save(String subDir, String fileName, byte[] data) throws IOException {
+		String key = key(subDir, sanitize(fileName));
+		store.put(key, new java.io.ByteArrayInputStream(data), data.length);
+		return "/uploads/" + key;
+	}
+
+	/** The bytes of an uploaded file, or null if the URL is invalid or the file is missing. */
+	public byte[] read(String publicUrl) {
+		String key = keyOf(publicUrl);
+		if (key == null) {
+			return null;
+		}
+		try {
+			return store.get(key);
+		} catch (IOException | RuntimeException e) {
+			log.warn("Could not read {}: {}", publicUrl, e.getMessage());
+			return null;
+		}
 	}
 
 	public void deleteQuietly(String publicUrl) {
-		Path p = toPath(publicUrl);
-		if (p != null) {
-			try {
-				Files.deleteIfExists(p);
-			} catch (IOException ignored) {
-				// best effort
-			}
+		String key = keyOf(publicUrl);
+		if (key != null) {
+			store.delete(key);
 		}
+	}
+
+	/** Builds a storage key from a folder like "lesson-videos/12" and a clean file name. */
+	private static String key(String subDir, String name) {
+		String sub = subDir == null ? "" : subDir.replace('\\', '/').replaceAll("^/+|/+$", "");
+		if (sub.isEmpty() || !sub.matches("[A-Za-z0-9._/-]+") || ("/" + sub + "/").contains("/../")
+				|| ("/" + sub + "/").contains("/./")) {
+			throw new IllegalArgumentException("Invalid upload folder");
+		}
+		return sub + "/" + name;
+	}
+
+	/** "/uploads/a/b.png" to "a/b.png"; null for anything else or anything that tries to escape. */
+	static String keyOf(String publicUrl) {
+		if (publicUrl == null) {
+			return null;
+		}
+		String url = publicUrl.startsWith("uploads/") ? "/" + publicUrl : publicUrl; // legacy rows
+		if (!url.startsWith("/uploads/")) {
+			return null;
+		}
+		String key = url.substring("/uploads/".length());
+		int q = key.indexOf('?');
+		if (q >= 0) {
+			key = key.substring(0, q);
+		}
+		if (key.isEmpty() || key.contains("\\") || key.startsWith("/") || ("/" + key + "/").contains("/../")
+				|| ("/" + key + "/").contains("/./") || key.contains("//")) {
+			return null;
+		}
+		return key;
 	}
 
 	static String sanitize(String original) {

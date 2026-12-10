@@ -1,9 +1,6 @@
 package com.example.demo.controller;
 
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -136,8 +133,8 @@ public class StudentCertificateController {
 			return;
 		}
 
-		Path file = storage.toPath(cert.getPdfPath());
-		if (file == null || !Files.isRegularFile(file)) {
+		byte[] pdf = storage.read(cert.getPdfPath());
+		if (pdf == null) {
 			response.sendError(HttpServletResponse.SC_NOT_FOUND, "Certificate file not found");
 			return;
 		}
@@ -151,18 +148,19 @@ public class StudentCertificateController {
 		response.setContentType("application/pdf");
 		response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
 
-		Files.copy(file, response.getOutputStream());
+		response.setContentLength(pdf.length);
+		response.getOutputStream().write(pdf);
 		response.getOutputStream().flush();
 	}
 
 	/** Loads an image referenced by a public "/uploads/..." URL, or null if it is missing / invalid. */
 	private Image loadImage(String url) {
-		Path p = storage.toPath(url);
-		if (p == null || !Files.isRegularFile(p)) {
+		byte[] data = storage.read(url);
+		if (data == null) {
 			return null;
 		}
 		try {
-			return Image.getInstance(p.toString());
+			return Image.getInstance(data);
 		} catch (Exception e) {
 			return null;
 		}
@@ -172,12 +170,11 @@ public class StudentCertificateController {
 			throws Exception {
 
 		String subDir = "certificates/student-" + student.getStudid() + "/course-" + course.getCourseId();
-		Path dir = storage.dir(subDir);
-		Path pdfFile = dir.resolve("certificate.pdf");
 
 		com.lowagie.text.Rectangle pageSize = PageSize.A4.rotate();
 
-		try (OutputStream out = Files.newOutputStream(pdfFile)) {
+		java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+		{
 
 			Document document = new Document(pageSize);
 			try {
@@ -249,7 +246,7 @@ public class StudentCertificateController {
 			}
 		}
 
-		return "/uploads/" + subDir + "/certificate.pdf";
+		return storage.save(subDir, "certificate.pdf", out.toByteArray());
 	}
 
 }

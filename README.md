@@ -194,6 +194,22 @@ The schema is versioned in `src/main/resources/db/migration`.
 - For a schema change, add a new file such as `V4__add_course_language.sql`. Flyway runs it once on the next start, in version order. Never edit a migration that has already run anywhere.
 - Hibernate still adds missing tables and columns as a safety net (`DDL_AUTO=update`, the default). Once production has started with Flyway, set `DDL_AUTO=validate` so only migrations change the schema.
 
+### File uploads (Cloudinary)
+
+Uploads are stored on local disk by default (`UPLOAD_DIR`, default `./uploads`). Render's disk is wiped on every deploy, so in production set `CLOUDINARY_URL` and uploads go to Cloudinary instead:
+
+1. Create a free account at cloudinary.com.
+2. Dashboard → copy the **API environment variable**. It looks like `cloudinary://<api_key>:<api_secret>@<cloud_name>`.
+3. Settings → Security → turn on **Allow delivery of PDF and ZIP files**, so lesson notes and certificates open.
+4. On Render, add the environment variable `CLOUDINARY_URL` with that value. Optionally set `CLOUDINARY_FOLDER` (default `eduplatform`).
+
+How it works:
+- Links stay `/uploads/...`, so nothing in the database changes. The app checks access first (`config/AuthInterceptor`), then redirects to Cloudinary.
+- Profile photos and course thumbnails are public uploads.
+- Lesson videos and notes, resumes, certificates and announcement files are uploaded as *authenticated*. Cloudinary only serves them through a URL signed with your API secret.
+- Videos over 20 MB are uploaded in chunks. Cloudinary's free plan caps a video at 100 MB.
+- Files uploaded to local disk before the switch are not copied over. On Render they were already lost on each deploy.
+
 ### Docker
 
 ```powershell

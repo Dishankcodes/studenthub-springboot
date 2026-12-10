@@ -26,6 +26,10 @@ public class WebConfig implements WebMvcConfigurer {
 
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
+		// With Cloudinary, UploadRedirectController sends "/uploads/..." to Cloudinary instead.
+		if (storage.isRemote()) {
+			return;
+		}
 		// Uploaded file names include a timestamp, so they never change: let the browser
 		// keep them for a week (private, because some folders need a login).
 		registry.addResourceHandler("/uploads/**").addResourceLocations(storage.getRoot().toUri().toString())

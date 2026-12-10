@@ -1,7 +1,5 @@
 package com.example.demo.controller;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -113,8 +111,8 @@ public class StudentOtherController {
 		if (url != null && !url.startsWith("/")) {
 			url = "/" + url; // legacy records stored "uploads/..."
 		}
-		Path file = storage.toPath(url);
-		if (file == null || !Files.isRegularFile(file)) {
+		byte[] pdf = storage.read(url);
+		if (pdf == null) {
 			response.sendError(404, "Certificate file not found");
 			return;
 		}
@@ -127,7 +125,8 @@ public class StudentOtherController {
 
 		response.setContentType("application/pdf");
 		response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
-		Files.copy(file, response.getOutputStream());
+		response.setContentLength(pdf.length);
+		response.getOutputStream().write(pdf);
 		response.getOutputStream().flush();
 	}
 
