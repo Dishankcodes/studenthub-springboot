@@ -3,6 +3,8 @@ package com.example.demo.Controllers;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,12 +18,15 @@ import com.example.demo.entity.Course;
 import com.example.demo.entity.CourseFeedback;
 import com.example.demo.entity.Enrollment;
 import com.example.demo.enums.CourseStatus;
+import com.example.demo.enums.CourseType;
 import com.example.demo.repository.AdminRepository;
 import com.example.demo.repository.CourseFeedbackRepository;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.InstructorFeedbackRepository;
+import com.example.demo.util.Pager;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -43,7 +48,9 @@ public class AdminManageCourseController {
 	private EnrollmentRepository enrollmentRepo;
 	
 	@GetMapping("/manage-courses")
-	public String admin_courses(HttpSession session, Model model) {
+	public String admin_courses(HttpSession session, Model model, HttpServletRequest request,
+			@RequestParam(required = false) Integer page, @RequestParam(defaultValue = "") String q,
+			@RequestParam(required = false) CourseStatus status, @RequestParam(required = false) CourseType type) {
 
 		Object username = session.getAttribute("adminUsername");
 		if (username == null) {
@@ -52,15 +59,25 @@ public class AdminManageCourseController {
 			username = admin != null ? admin.getUsername() : "Admin";
 		}
 
-		List<AdminCourseSummaryDTO> courses = courseRepo.fetchAdminCourseSummary();
+		Page<AdminCourseSummaryDTO> courses = courseRepo.searchAdminCourseSummary(q.trim().toLowerCase(), status, type,
+				PageRequest.of(Pager.safePage(page), Pager.DEFAULT_SIZE));
 
-		model.addAttribute("courses", courses);
+		Pager pager = Pager.of(courses, request);
+		if (pager.isPastEnd()) {
+			return "redirect:" + pager.getLastUrl();
+		}
+		model.addAttribute("courses", courses.getContent());
+		model.addAttribute("pager", pager);
+		model.addAttribute("q", q.trim());
+		model.addAttribute("status", status);
+		model.addAttribute("type", type);
 		model.addAttribute("username", username);
 		return "manage-courses";
 	}
 
 	@PostMapping("/manage-course/status/{id}")
-	public String updateCourseStatus(@PathVariable Integer id, @RequestParam CourseStatus status) {
+	public String updateCourseStatus(@PathVariable Integer id, @RequestParam CourseStatus status,
+			@RequestParam(required = false) String returnTo) {
 
 		Course course = courseRepo.findById(id).orElse(null);
 		if (course == null) {
@@ -69,11 +86,12 @@ public class AdminManageCourseController {
 		course.setStatus(status);
 		courseRepo.save(course);
 
-		return "redirect:/manage-courses#course-" + id;
+		return "redirect:" + Pager.safeReturn(returnTo, "/manage-courses") + "#course-" + id;
 	}
 
 	@PostMapping("/manage-course/delete/{id}")
-	public String deleteCourse(@PathVariable Integer id, HttpSession session) {
+	public String deleteCourse(@PathVariable Integer id, HttpSession session,
+			@RequestParam(required = false) String returnTo) {
 
 		if (session.getAttribute("adminEmail") == null) {
 			return "redirect:/admin-login";
@@ -86,7 +104,7 @@ public class AdminManageCourseController {
 		course.setStatus(CourseStatus.DELETED);
 		courseRepo.save(course);
 
-		return "redirect:/manage-courses";
+		return "redirect:" + Pager.safeReturn(returnTo, "/manage-courses");
 	}
 
 	@GetMapping("/admin-course/view/{id}")

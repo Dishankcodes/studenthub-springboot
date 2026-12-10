@@ -191,6 +191,7 @@
 
         .table-controls {
             display: flex;
+            flex-wrap: wrap;
             gap: 12px;
             margin-bottom: 15px;
             align-items: center;
@@ -410,37 +411,37 @@
                 </div>
             </header>
             <main class="home-section">
-                <div class="table-controls">
+                <form class="table-controls" th:action="@{/manage-courses}" method="get" role="search">
                     <div class="search-box">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="searchInput" placeholder="Search courses...">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" name="q" th:value="${q}" placeholder="Search title or instructor..."
+                            aria-label="Search courses">
                     </div>
-                    <select id="statusFilter" class="status-select">
-                        <option value="ALL">All Status</option>
-                        <option value="DRAFT">Draft</option>
-                        <option value="PUBLISHED">Published</option>
-                        <option value="BLOCKED">Blocked</option>
-                        <option value="DELETED">Deleted</option>
+                    <select name="status" class="status-select" aria-label="Filter by status"
+                        onchange="this.form.submit()">
+                        <option value="">All Status</option>
+                        <option value="DRAFT" th:selected="${status != null and status.name() == 'DRAFT'}">Draft</option>
+                        <option value="PUBLISHED" th:selected="${status != null and status.name() == 'PUBLISHED'}">Published</option>
+                        <option value="BLOCKED" th:selected="${status != null and status.name() == 'BLOCKED'}">Blocked</option>
+                        <option value="DELETED" th:selected="${status != null and status.name() == 'DELETED'}">Deleted</option>
                     </select>
 
-                    <select id="typeFilter" class="status-select">
-                        <option value="ALL">All Type</option>
-                        <option value="FREE">Free</option>
-                        <option value="PAID">Paid</option>
+                    <select name="type" class="status-select" aria-label="Filter by type" onchange="this.form.submit()">
+                        <option value="">All Type</option>
+                        <option value="free" th:selected="${type != null and type.name() == 'free'}">Free</option>
+                        <option value="paid" th:selected="${type != null and type.name() == 'paid'}">Paid</option>
                     </select>
 
-                </div>
-                <div id="resultCount" class="result-count">
-                    Showing <span id="countNumber">0</span> <span class="countNoun" data-one="course" data-many="courses">courses</span>
-                </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                    <a th:if="${!#strings.isEmpty(q) or status != null or type != null}" th:href="@{/manage-courses}"
+                        class="btn btn-outline-secondary btn-sm">Clear</a>
+                </form>
 
-                <div id="emptyState" class="empty-state" style="display:none;">
+                <div th:if="${pager.totalElements == 0}" class="empty-state" style="display:flex;">
                     <i class="bi bi-journal-x"></i>
                     <h3>No courses found</h3>
                     <p>Try adjusting your search or filters</p>
-                    <button onclick="resetFilters()" class="btn btn-sm btn-primary mt-2">
-                        Reset Filters
-                    </button>
+                    <a th:href="@{/manage-courses}" class="btn btn-sm btn-primary mt-2">Reset filters</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped align-middle mt-3">
@@ -457,7 +458,7 @@
                         </thead>
                         <tbody>
                             <tr th:each="course, stat : ${courses}" th:id="'course-' + ${course.courseId}">
-                                <td th:text="${stat.index + 1}"></td>
+                                <td th:text="${pager.from + stat.index}"></td>
                                 <td data-label="Course Name" th:text="${course.title}"></td>
                                 <td data-label="Instructor" class="instructor-cell"><span class="by-label">by</span>
                                     <span class="instructor-name" th:text="${course.instructorName}"></span>
@@ -465,8 +466,9 @@
                                 <td data-label="Status">
                                     <form th:action="@{/manage-course/status/{id}(id=${course.courseId})}" method="post"
                                         class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="returnTo" th:value="${pager.current}" />
 
-                                        <select name="status" class="status-select">
+                                        <select name="status" class="status-select" aria-label="Course status">
                                             <option value="DRAFT" th:selected="${course.status.name() == 'DRAFT'}">Draft
                                             </option>
                                             <option value="PUBLISHED"
@@ -477,7 +479,7 @@
                                             <option value="BLOCKED" th:selected="${course.status.name() == 'BLOCKED'}">
                                                 Blocked</option>
                                         </select>
-                                        <button class="btn btn-success btn-sm">
+                                        <button class="btn btn-success btn-sm" aria-label="Save status">
                                             <i class="bi bi-check"></i>
                                         </button>
                                     </form>
@@ -511,6 +513,7 @@
                                     </a>
                                     <form th:action="@{/manage-course/delete/{id}(id=${course.courseId})}" method="post"
                                         class="d-inline" onsubmit="return confirm('Mark this course as deleted?');">
+                                        <input type="hidden" name="returnTo" th:value="${pager.current}" />
                                         <button type="submit" class="btn btn-danger btn-sm" title="Delete Course">
                                             <i class="bi bi-trash"></i>
                                         </button>
@@ -520,74 +523,11 @@
                         </tbody>
                     </table>
                 </div>
+                <div th:replace="~{fragments/pager :: pager(${pager}, 'courses')}"></div>
             </main>
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const searchInput = document.getElementById("searchInput");
-            const statusFilter = document.getElementById("statusFilter");
-            const typeFilter = document.getElementById("typeFilter");
-
-            const rows = document.querySelectorAll("tbody tr");
-            const countNumber = document.getElementById("countNumber");
-            const emptyState = document.getElementById("emptyState");
-
-            function filterTable() {
-
-                const searchText = searchInput.value.toLowerCase().trim();
-                const statusValue = statusFilter.value;
-                const typeValue = typeFilter.value;
-
-                let visibleCount = 0;
-
-                rows.forEach(row => {
-
-                    const title = row.querySelector("td:nth-child(2)")?.innerText.toLowerCase() || "";
-                    const status = row.querySelector("select")?.value || "";
-                    const typeText = row.querySelector("td:nth-child(5)")?.innerText.toLowerCase() || "";
-
-                    let matchesSearch = title.includes(searchText);
-                    let matchesStatus = (statusValue === "ALL" || status === statusValue);
-                    let matchesType = (typeValue === "ALL" || typeText.includes(typeValue.toLowerCase()));
-
-                    if (matchesSearch && matchesStatus && matchesType) {
-                        row.style.display = "";
-                        visibleCount++;
-                    } else {
-                        row.style.display = "none";
-                    }
-
-                });
-
-                countNumber.innerText = visibleCount;
-
-                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visibleCount === 1 ? n.dataset.one : n.dataset.many);
-
-                if (visibleCount === 0) {
-                    emptyState.style.display = "flex";
-                } else {
-                    emptyState.style.display = "none";
-                }
-            }
-
-            window.resetFilters = function () {
-                searchInput.value = "";
-                statusFilter.value = "ALL";
-                typeFilter.value = "ALL";
-                filterTable();
-            }
-
-            filterTable();
-
-            searchInput.addEventListener("keyup", filterTable);
-            statusFilter.addEventListener("change", filterTable);
-            typeFilter.addEventListener("change", filterTable);
-
-        });
-    </script>
 </body>
 
 </html>

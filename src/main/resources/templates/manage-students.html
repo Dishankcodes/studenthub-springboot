@@ -90,6 +90,7 @@
 
         .table-controls {
             display: flex;
+            flex-wrap: wrap;
             gap: 12px;
             margin-bottom: 15px;
             align-items: center;
@@ -352,22 +353,28 @@
             <main class="home-section">
                 <div th:if="${success}" style="margin:10px 0;padding:10px 14px;border-radius:8px;background:#dcfce7;color:#166534;" th:text="${success}"></div>
                 <div th:if="${error}" style="margin:10px 0;padding:10px 14px;border-radius:8px;background:#fee2e2;color:#991b1b;" th:text="${error}"></div>
-                <div class="table-controls">
+                <form class="table-controls" th:action="@{/manage-students}" method="get" role="search">
 
                     <div class="search-box">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="searchInput" placeholder="Search students...">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" name="q" th:value="${q}" placeholder="Search name, email or college..."
+                            aria-label="Search students">
                     </div>
 
                     <div class="filter-box">
-                        <i class="bi bi-building"></i>
-                        <input type="text" id="collegeInput" placeholder="Filter by college...">
+                        <i class="bi bi-building" aria-hidden="true"></i>
+                        <input type="text" name="college" th:value="${college}" list="collegeOptions"
+                            placeholder="Filter by college..." aria-label="Filter by college">
+                        <datalist id="collegeOptions">
+                            <option th:each="c : ${collegeList}" th:value="${c}"></option>
+                        </datalist>
                     </div>
 
-                </div>
-                <div id="resultCount" class="result-count">
-                    Showing <span id="countNumber">0</span> <span class="countNoun" data-one="student" data-many="students">students</span>
-                </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                    <a th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(college)}" th:href="@{/manage-students}"
+                        class="btn btn-outline-secondary btn-sm">Clear</a>
+
+                </form>
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped mt-3">
                         <thead>
@@ -381,23 +388,26 @@
                         </thead>
                         <tbody>
                             <tr th:each="student , number : ${students}">
-                                <td th:text="${number.index+1}"></td>
+                                <td th:text="${pager.from + number.index}"></td>
                                 <td data-label="Name" th:text="${student.fullname}"></td>
                                 <td data-label="College" th:text="${student.college}"></td>
                                 <td data-label="Email" th:text="${student.email}"></td>
                                 <td>
                                     <div class="action-buttons">
                                         <a th:href="@{'/admin-student-dashboard?id=' + ${student.studid}}"
-                                            class="btn btn-secondary btn-sm">
+                                            class="btn btn-secondary btn-sm"
+                                            th:attr="aria-label=${'View ' + student.fullname}">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         <form th:action="@{/admin-student/delete/{id}(id=${student.studid})}"
                                             method="post"
                                             onsubmit="return confirm('Delete this student permanently?');">
+                                            <input type="hidden" name="returnTo" th:value="${pager.current}" />
 
                                             <input type="hidden" name="studentId" th:value="${student.studid}" />
 
-                                            <button type="submit" class="btn btn-danger btn-sm">
+                                            <button type="submit" class="btn btn-danger btn-sm"
+                                                th:attr="aria-label=${'Delete ' + student.fullname}">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
@@ -407,82 +417,17 @@
                         </tbody>
                     </table>
                 </div>
-                <div id="emptyState" class="empty-state" style="display:none;">
+                <div th:replace="~{fragments/pager :: pager(${pager}, 'students')}"></div>
+                <div th:if="${pager.totalElements == 0}" class="empty-state" style="display:flex;">
                     <i class="bi bi-people"></i>
                     <h3>No students found</h3>
                     <p>Try adjusting your search or college filter</p>
-                    <button onclick="resetFilters()" class="btn btn-sm btn-primary mt-2">
-                        Reset Filters
-                    </button>
+                    <a th:href="@{/manage-students}" class="btn btn-sm btn-primary mt-2">Reset filters</a>
                 </div>
             </main>
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const searchInput = document.getElementById("searchInput");
-            const collegeInput = document.getElementById("collegeInput");
-
-            const rows = document.querySelectorAll("tbody tr");
-            const emptyState = document.getElementById("emptyState");
-            const countNumber = document.getElementById("countNumber");
-
-            function filterTable() {
-
-                const searchText = searchInput.value.toLowerCase().trim();
-                const collegeText = collegeInput.value.toLowerCase().trim();
-
-                let visibleCount = 0;
-
-                rows.forEach(row => {
-
-                    const name = row.querySelector("td:nth-child(2)")?.innerText.toLowerCase() || "";
-                    const college = row.querySelector("td:nth-child(3)")?.innerText.toLowerCase() || "";
-                    const email = row.querySelector("td:nth-child(4)")?.innerText.toLowerCase() || "";
-
-                    let matchesSearch =
-                        name.includes(searchText) ||
-                        email.includes(searchText) ||
-                        college.includes(searchText);
-
-                    let matchesCollege =
-                        college.includes(collegeText);
-
-                    if (matchesSearch && matchesCollege) {
-                        row.style.display = "";
-                        visibleCount++;
-                    } else {
-                        row.style.display = "none";
-                    }
-
-                });
-
-                countNumber.innerText = visibleCount;
-
-                document.querySelectorAll('.countNoun').forEach(n => n.textContent = visibleCount === 1 ? n.dataset.one : n.dataset.many);
-
-                if (visibleCount === 0) {
-                    emptyState.style.display = "flex";
-                } else {
-                    emptyState.style.display = "none";
-                }
-            }
-
-            window.resetFilters = function () {
-                searchInput.value = "";
-                collegeInput.value = "";
-                filterTable();
-            }
-
-            filterTable();
-
-            searchInput.addEventListener("keyup", filterTable);
-            collegeInput.addEventListener("keyup", filterTable);
-
-        });
-    </script>
 </body>
 
 </html>

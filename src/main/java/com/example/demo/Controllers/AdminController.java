@@ -5,10 +5,11 @@ import java.util.HashMap;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -51,7 +52,9 @@ import com.example.demo.repository.StudentRepository;
 import com.example.demo.repository.TeacherNotesRepository;
 import com.example.demo.repository.TeacherProfileRepo;
 import com.example.demo.repository.TeacherRepository;
+import com.example.demo.util.Pager;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -195,28 +198,37 @@ public class AdminController {
 	}
 
 	@GetMapping("/manage-students")
-	public String admin_student(HttpSession session, Model model) {
+	public String admin_student(HttpSession session, Model model, HttpServletRequest request,
+			@RequestParam(required = false) Integer page, @RequestParam(defaultValue = "") String q,
+			@RequestParam(defaultValue = "") String college) {
 
 		if (session.getAttribute("adminEmail") == null) {
 			return "redirect:/admin-login";
 		}
-		List<Student> students = studentRepo.findAll();
-		model.addAttribute("students", students);
 
-		String username = (String) session.getAttribute("adminUsername");
+		String term = q.trim().toLowerCase();
+		String collegeTerm = college.trim().toLowerCase();
+		Page<Student> students = studentRepo.searchForAdmin(term, collegeTerm,
+				PageRequest.of(Pager.safePage(page), Pager.DEFAULT_SIZE, Sort.by(Sort.Direction.DESC, "studid")));
 
-		List<String> collegeList = students.stream().map(Student::getCollege).filter(Objects::nonNull).distinct()
-				.toList();
-
-		model.addAttribute("collegeList", collegeList);
-		model.addAttribute("username", username);
+		Pager pager = Pager.of(students, request);
+		if (pager.isPastEnd()) {
+			return "redirect:" + pager.getLastUrl();
+		}
+		model.addAttribute("students", students.getContent());
+		model.addAttribute("pager", pager);
+		model.addAttribute("q", q.trim());
+		model.addAttribute("college", college.trim());
+		model.addAttribute("collegeList", studentRepo.findDistinctColleges());
+		model.addAttribute("username", session.getAttribute("adminUsername"));
 
 		return "manage-students";
 	}
 
 	@PostMapping("/admin-student/delete/{studId}")
 	@Transactional
-	public String deleteStudent(@PathVariable Integer studId, RedirectAttributes ra, HttpSession session) {
+	public String deleteStudent(@PathVariable Integer studId, RedirectAttributes ra, HttpSession session,
+			@RequestParam(required = false) String returnTo) {
 
 		if (session.getAttribute("adminEmail") == null) {
 			return "redirect:/admin-login";
@@ -255,21 +267,30 @@ public class AdminController {
 
 		ra.addFlashAttribute("success", "✅ Student deleted permanently");
 
-		return "redirect:/manage-students";
+		return "redirect:" + Pager.safeReturn(returnTo, "/manage-students");
 	}
 
 	@GetMapping("/manage-teachers")
-	public String admin_instructor(HttpSession session, Model model) {
+	public String admin_instructor(HttpSession session, Model model, HttpServletRequest request,
+			@RequestParam(required = false) Integer page, @RequestParam(defaultValue = "") String q,
+			@RequestParam(required = false) TeacherStatus status) {
 
 		if (session.getAttribute("adminEmail") == null) {
 			return "redirect:/admin-login";
 		}
 
-		List<Teacher> teachers = teacherRepo.findAll();
-		model.addAttribute("teachers", teachers);
+		Page<Teacher> teachers = teacherRepo.searchForAdmin(q.trim().toLowerCase(), status,
+				PageRequest.of(Pager.safePage(page), Pager.DEFAULT_SIZE, Sort.by(Sort.Direction.DESC, "teacherId")));
 
-		String username = (String) session.getAttribute("adminUsername");
-		model.addAttribute("username", username);
+		Pager pager = Pager.of(teachers, request);
+		if (pager.isPastEnd()) {
+			return "redirect:" + pager.getLastUrl();
+		}
+		model.addAttribute("teachers", teachers.getContent());
+		model.addAttribute("pager", pager);
+		model.addAttribute("q", q.trim());
+		model.addAttribute("status", status);
+		model.addAttribute("username", session.getAttribute("adminUsername"));
 
 		return "manage-instructor";
 	}
@@ -349,7 +370,7 @@ public class AdminController {
 
 	@PostMapping("/manage-instructor/status/{id}")
 	public String updateTeacherStatus(@PathVariable Integer id, @RequestParam TeacherStatus status,
-			RedirectAttributes ra) {
+			@RequestParam(required = false) String returnTo, RedirectAttributes ra) {
 
 		Teacher teacher = teacherRepo.findById(id).orElse(null);
 
@@ -365,7 +386,7 @@ public class AdminController {
 		ra.addFlashAttribute("statusMessage", name + " is now " + status.name());
 		ra.addFlashAttribute("highlightId", id);
 
-		return "redirect:/manage-teachers";
+		return "redirect:" + Pager.safeReturn(returnTo, "/manage-teachers");
 	}
 
 	@GetMapping("/admin-logout")
