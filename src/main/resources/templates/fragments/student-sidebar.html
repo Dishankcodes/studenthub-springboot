@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared student sidebar. Use: <div th:replace="~{fragments/student-sidebar :: sidebar('page-path')}"></div> -->
+<div th:fragment="sidebar(active)" class="sidebar" id="sidebar">
+    <button class="mobile-close" id="closeSidebar">
+        <i class="bi bi-x-lg"></i>
+    </button>
+    <button class="toggle-btn" id="toggle">
+        <i class="bi bi-chevron-right"></i>
+    </button>
+
+    <div class="sidebar-brand">
+        <a th:href="@{/student-dashboard}">
+            <img th:src="@{/images/logo.png}" class="platform-logo" alt="Logo">
+        </a>
+        <h2 class="platform-name">
+            EduPlatform
+        </h2>
+    </div>
+
+    <a th:href="@{/student-dashboard}" th:classappend="${active == 'student-dashboard'} ? 'active'" th:aria-current="${active == 'student-dashboard'} ? 'page'" aria-label="Dashboard"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+    <a th:href="@{/student-notifications}" th:classappend="${active == 'student-notifications'} ? 'active'" th:aria-current="${active == 'student-notifications'} ? 'page'" aria-label="Notifications"><i class="bi bi-bell"></i><span>Notifications <span th:if="${unreadAlerts != null and unreadAlerts > 0}" class="sidebar-badge" th:text="${unreadAlerts}">1</span></span></a>
+    <a th:href="@{/student-course}" th:classappend="${active == 'student-course'} ? 'active'" th:aria-current="${active == 'student-course'} ? 'page'" aria-label="Explore Courses"><i class="bi bi-search"></i><span>Explore Courses</span></a>
+    <a th:href="@{/student-learning}" th:classappend="${active == 'student-learning'} ? 'active'" th:aria-current="${active == 'student-learning'} ? 'page'" aria-label="My Learning"><i class="bi bi-book-half"></i><span>My Learning</span></a>
+    <a th:href="@{/student-feedback}" th:classappend="${active == 'student-feedback'} ? 'active'" th:aria-current="${active == 'student-feedback'} ? 'page'" aria-label="Instructor Overview"><i class="bi bi-person-video3"></i><span>Instructor Overview</span></a>
+    <a th:href="@{/student-stuff}" th:classappend="${active == 'student-stuff'} ? 'active'" th:aria-current="${active == 'student-stuff'} ? 'page'" aria-label="Classroom"><i class="bi bi-graph-up"></i><span>Classroom</span></a>
+    <a th:href="@{/student-chat}" th:classappend="${active == 'student-chat'} ? 'active'" th:aria-current="${active == 'student-chat'} ? 'page'" aria-label="Doubts Chat"><i class="bi bi-chat"></i><span>Doubts Chat</span></a>
+    <a th:href="@{/student-internships}" th:classappend="${active == 'student-internships'} ? 'active'" th:aria-current="${active == 'student-internships'} ? 'page'" aria-label="Internships"><i class="bi bi-briefcase"></i><span>Internships</span></a>
+    <a th:href="@{/student-search}" th:classappend="${active == 'student-search'} ? 'active'" th:aria-current="${active == 'student-search'} ? 'page'" aria-label="Search Users"><i class="bi bi-search"></i><span>Search Users</span></a>
+    <a th:href="@{/student-profile}" th:classappend="${active == 'student-profile'} ? 'active'" th:aria-current="${active == 'student-profile'} ? 'page'" aria-label="Profile"><i class="bi bi-person-circle"></i><span>Profile</span></a>
+    <a th:href="@{/student-logout}" aria-label="Logout"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+
+</div>
+</body>
+</html>

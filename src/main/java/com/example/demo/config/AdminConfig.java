@@ -7,7 +7,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.example.demo.Service.PasswordService;
+import com.example.demo.service.PasswordService;
 import com.example.demo.entity.Admin;
 import com.example.demo.repository.AdminRepository;
 

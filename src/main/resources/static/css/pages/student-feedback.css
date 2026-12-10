@@ -1,0 +1,443 @@
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f7ff;
+        }
+
+        .main {
+            margin-left: 240px;
+            margin-top: 56px;
+            padding: 20px;
+            transition: margin-left 0.3s ease;
+        }
+
+
+        .sidebar.collapsed~.main {
+            margin-left: 80px;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        .sidebar {
+            height: 100%;
+            position: fixed;
+            left: 0;
+            top: 0;
+        }
+
+        .feedback-card {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            border-radius: 16px;
+            padding: 28px
+        }
+
+        .feedback-tabs {
+            display: flex;
+            margin-top: 20px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 6px
+        }
+
+        .tab-btn {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px
+        }
+
+        .tab-btn.active {
+            background: #1f1f2e;
+            color: #fff
+        }
+
+        .tab-content {
+            display: none;
+            margin-top: 25px
+        }
+
+        .tab-content.active {
+            display: block
+        }
+
+        .rating-stars {
+            display: flex;
+            gap: 8px;
+            margin: 14px 0
+        }
+
+        .rating-stars i {
+            font-size: 26px;
+            cursor: pointer;
+            color: #cbd5f5
+        }
+
+        .rating-stars i.active {
+            color: #facc15
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 130px;
+            border-radius: 12px;
+            border: 1px solid #d1d5db;
+            padding: 14px;
+            margin-top: 12px
+        }
+
+        .submit-btn {
+            margin-top: 18px;
+            background: #4f46e5;
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            gap: 8px
+        }
+
+        .coming-soon {
+            background: #fef3c7;
+            border: 1px dashed #facc15;
+            padding: 20px;
+            border-radius: 14px;
+            text-align: center;
+            color: #92400e
+        }
+
+        .success-msg {
+            background: #dcfce7;
+            border: 1px solid #16a34a;
+            color: #166534
+        }
+
+        /* ===============================
+   STUDENT FEEDBACK UX POLISH
+================================ */
+
+        /* Headings */
+        .feedback-card h2 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .feedback-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        /* Course / Instructor list item */
+        .select-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            background: #ffffff;
+            transition: all 0.2s ease;
+            margin-top: 12px;
+        }
+
+        .select-item:hover {
+            background: #eef2ff;
+            border-color: #6366f1;
+            transform: translateY(-1px);
+        }
+
+        .select-item strong {
+            font-size: 15px;
+            color: #111827;
+        }
+
+        .select-item small {
+            color: #6b7280;
+        }
+
+        /* Feedback action button */
+        .select-item .submit-btn {
+            padding: 10px 16px;
+            font-size: 13.5px;
+            border-radius: 10px;
+        }
+
+        /* Tabs polish */
+        .feedback-tabs {
+            gap: 6px;
+        }
+
+        .tab-btn {
+            transition: all 0.25s ease;
+        }
+
+        .tab-btn:not(.active):hover {
+            background: #e5e7eb;
+        }
+
+        /* Rating block */
+        .rating-stars {
+            background: #f9fafb;
+            padding: 14px;
+            border-radius: 14px;
+            justify-content: center;
+        }
+
+        /* Textarea polish */
+        textarea {
+            transition: border 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+
+        /* Success / warning */
+        .coming-soon {
+            font-size: 14.5px;
+        }
+
+        .success-msg {
+            font-weight: 600;
+        }
+
+        /* Instructor list scroll (scales well) */
+        .instructor-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        /* ===============================
+🔥 MAIN DASHBOARD POLISH
+================================ */
+
+        /* MAIN CONTAINER */
+        .main {
+            padding: 24px;
+        }
+
+        /* CARD IMPROVEMENT */
+        .feedback-card {
+            max-width: 900px;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: 0.25s ease;
+        }
+
+        /* HOVER FEEL (SUBTLE) */
+        .feedback-card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* HEADER */
+        .feedback-card h2 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .feedback-card p {
+            font-size: 14px;
+        }
+
+        /* ===============================
+TABS IMPROVE
+================================ */
+        .feedback-tabs {
+            margin-top: 24px;
+            background: #f3f4f6;
+            border-radius: 12px;
+            padding: 6px;
+        }
+
+        .tab-btn {
+            font-size: 14px;
+            padding: 10px;
+            border-radius: 10px;
+            transition: 0.25s ease;
+        }
+
+        .tab-btn.active {
+            background: #4f46e5;
+            color: #fff;
+        }
+
+        .tab-btn:hover:not(.active) {
+            background: #e5e7eb;
+        }
+
+        /* ===============================
+SELECT ITEMS (COURSE / TEACHER)
+================================ */
+        .select-item {
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .select-item:hover {
+            background: #eef2ff;
+            border-color: #6366f1;
+        }
+
+        /* ===============================
+BUTTON IMPROVE
+================================ */
+        .submit-btn {
+            background: #4f46e5;
+            transition: 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        /* ===============================
+STAR RATING
+================================ */
+        .rating-stars {
+            margin: 16px 0;
+            padding: 14px;
+            border-radius: 14px;
+            background: #f9fafb;
+        }
+
+        .rating-stars i {
+            font-size: 26px;
+            transition: 0.2s;
+        }
+
+        .rating-stars i:hover {
+            transform: scale(1.15);
+        }
+
+        /* ===============================
+TEXTAREA
+================================ */
+        textarea {
+            margin-top: 14px;
+            resize: none;
+        }
+
+        textarea:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        /* ===============================
+SCROLL AREA
+================================ */
+        .instructor-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        /* CUSTOM SCROLLBAR */
+        .instructor-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .instructor-list::-webkit-scrollbar-thumb {
+            background: #c7d2fe;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+
+            .feedback-card {
+                padding: 18px;
+                border-radius: 14px;
+            }
+
+            .feedback-card h2 {
+                font-size: 20px;
+            }
+
+            .tab-btn {
+                font-size: 13px;
+                padding: 8px;
+            }
+
+            .select-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .select-item .submit-btn {
+                width: 100%;
+            }
+
+            .rating-stars {
+                justify-content: center;
+            }
+
+            textarea {
+                min-height: 110px;
+            }
+
+        }
+
+
+        /* ================= MOBILE ================= */
+        @media (max-width: 768px) {
+
+            /* MAIN */
+            .main {
+                margin-left: 0 !important;
+                margin-top: 60px;
+                padding: 14px;
+            }
+
+            /* TOPBAR */
+            .student-topbar {
+                left: 0 !important;
+                width: 100%;
+                padding: 0 12px;
+            }
+
+            .student-name {
+                display: none;
+            }
+
+            /* SIDEBAR */
+            .sidebar {
+                transform: translateX(-100%);
+                width: 240px;
+            }
+
+            .sidebar.mobile-show {
+                transform: translateX(0);
+            }
+
+        }

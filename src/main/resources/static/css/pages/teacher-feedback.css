@@ -1,0 +1,479 @@
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+        }
+
+
+        .main-content {
+            margin-left: 260px;
+            padding: 20px 30px;
+            transition: margin-left 0.3s ease;
+        }
+
+        /* When sidebar is collapsed */
+        body.sidebar-collapsed .main-content {
+            margin-left: 80px;
+        }
+
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-left: 20px;
+        }
+
+        /* ===== PAGE HEADER ===== */
+        /* ===== Layout ===== */
+        .dashboard {
+            padding: 30px;
+        }
+
+        .section-title {
+            margin: 30px 0 15px;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* ===== DASHBOARD CARD ===== */
+        .card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        /* ===== TABLE BASE ===== */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14.5px;
+        }
+
+        /* ===== TABLE HEADER ===== */
+        thead th {
+            position: sticky;
+            top: 0;
+            background: #f9fafb;
+            color: #374151;
+            font-weight: 600;
+            padding: 14px 16px;
+            border-bottom: 2px solid #e5e7eb;
+            text-transform: uppercase;
+            font-size: 12.5px;
+            letter-spacing: 0.4px;
+        }
+
+        /* ===== TABLE BODY ===== */
+        tbody tr {
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tbody tr:hover {
+            background: #eef2ff;
+        }
+
+        /* ===== TABLE CELLS ===== */
+        td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            color: #374151;
+        }
+
+        /* ===== STUDENT NAME ===== */
+        td strong {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        td small {
+            display: block;
+            font-size: 12.5px;
+            color: #6b7280;
+            margin-top: 3px;
+        }
+
+        /* ===== STATUS TEXT ===== */
+        .status-complete {
+            color: #16a34a;
+            font-weight: 600;
+        }
+
+        .status-progress {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        /* ===== DROPDOWN (STATUS SELECT) ===== */
+        select.form-select {
+            padding: 6px 28px 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background-color: #ffffff;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select.form-select:hover {
+            border-color: #6366f1;
+        }
+
+        select.form-select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+        }
+
+        /* ===== EMPTY STATE ===== */
+        tbody tr td[colspan] {
+            text-align: center;
+            padding: 30px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            table {
+                font-size: 13px;
+            }
+
+            td,
+            th {
+                padding: 12px 10px;
+            }
+        }
+
+        /* ===== MAIN CONTENT SPACING FIX ===== */
+        .main-content {
+            margin-left: 260px;
+            padding: 0;
+            transition: margin-left 0.3s ease;
+        }
+
+        body.sidebar-collapsed .main-content {
+            margin-left: 80px;
+        }
+
+        .dashboard.full-width {
+            padding: 0;
+            margin-top: 0;
+        }
+
+        .dashboard.full-width .card {
+            border-radius: 0;
+            box-shadow: none;
+            padding: 24px 30px;
+            min-height: calc(100vh - 90px);
+        }
+        .header-divider {
+            margin-bottom: 0;
+        }
+
+
+        .dashboard {
+            padding: 0;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 26px 28px;
+            margin-bottom: 26px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Course Title */
+        .card h5 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 6px;
+        }
+
+        /* Average Rating */
+        .card p {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 14px;
+        }
+
+        /* Divider */
+        .card hr {
+            border: none;
+            height: 1px;
+            background: #e5e7eb;
+            margin: 18px 0;
+        }
+
+        /* Individual Feedback Block */
+        .card .mb-3 {
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: #f9fafb;
+            transition: background 0.2s ease;
+        }
+
+        .card .mb-3:hover {
+            background: #eef2ff;
+        }
+
+        /* Student Name */
+        .card strong {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        /* Rating Stars */
+        .card span {
+            margin-left: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Comment */
+        .card p.mb-1 {
+            font-size: 14px;
+            color: #374151;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        /* Date */
+        .card small {
+            font-size: 12.5px;
+            color: #9ca3af;
+        }
+
+        /* Empty State */
+        .text-center.text-muted {
+            padding: 40px;
+            font-size: 15px;
+        }
+
+        .rating-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .card:first-child {
+            margin-top: 0;
+        }
+
+        .course-card {
+            transition: all 0.25s ease;
+        }
+
+        /* ===============================
+   COURSE FILTER DROPDOWN – UX
+================================ */
+
+        /* Container */
+        .course-filter {
+            max-width: 360px;
+            margin: 16px 0 28px;
+            position: sticky;
+            top: 12px;
+            z-index: 5;
+        }
+
+        /* Label */
+        .course-filter label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        /* Select wrapper */
+        .course-filter select {
+            width: 100%;
+            padding: 12px 44px 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #d1d5db;
+            background-color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            color: #111827;
+            cursor: pointer;
+            appearance: none;
+            background-image:
+                linear-gradient(45deg, transparent 50%, #6b7280 50%),
+                linear-gradient(135deg, #6b7280 50%, transparent 50%);
+            background-position:
+                calc(100% - 22px) 18px,
+                calc(100% - 16px) 18px;
+            background-size: 6px 6px;
+            background-repeat: no-repeat;
+            transition: all 0.25s ease;
+        }
+
+        /* Hover */
+        .course-filter select:hover {
+            border-color: #6366f1;
+            background-color: #f9fafb;
+        }
+
+        /* Focus */
+        .course-filter select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+
+        /* Placeholder option */
+        .course-filter option[value=""] {
+            color: #9ca3af;
+        }
+
+        /* Mobile polish */
+        @media (max-width: 768px) {
+            .course-filter {
+                max-width: 100%;
+            }
+        }
+
+        /* Responsive polish */
+        @media (max-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+
+            .card h5 {
+                font-size: 18px;
+            }
+        }
+
+        /* ============================= */
+        /* 🔥 FEEDBACK PAGE RESPONSIVE */
+        /* ============================= */
+
+        @media (max-width: 768px) {
+
+            /* ===== MAIN ===== */
+            .main-content {
+                margin-left: 0 !important;
+                padding: 14px;
+            }
+
+            /* ===== HEADER ===== */
+            .top-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px;
+            }
+
+            .page-title {
+                font-size: 16px;
+                margin: 0;
+            }
+
+            /* ===== DASHBOARD ===== */
+            .dashboard {
+                padding: 10px;
+            }
+
+            /* ===== FILTER ===== */
+            .course-filter {
+                max-width: 100%;
+                margin: 10px 0 20px;
+                position: relative;
+                /* remove sticky on mobile */
+                top: unset;
+            }
+
+            .course-filter select {
+                padding: 10px;
+                font-size: 13px;
+            }
+
+            /* ===== CARD ===== */
+            .card {
+                padding: 16px;
+                border-radius: 12px;
+            }
+
+            .card h5 {
+                font-size: 16px;
+            }
+
+            /* ===== FEEDBACK BLOCK ===== */
+            .card .mb-3 {
+                padding: 12px;
+            }
+
+            .card strong {
+                font-size: 14px;
+            }
+
+            .card span {
+                font-size: 12px;
+            }
+
+            .card p.mb-1 {
+                font-size: 13px;
+            }
+
+            .card small {
+                font-size: 11px;
+            }
+
+            /* ===== RATING BADGE ===== */
+            .rating-badge {
+                font-size: 11px;
+                padding: 3px 8px;
+            }
+
+            /* ===== FIX LONG TEXT ===== */
+            .card p {
+                word-break: break-word;
+            }
+
+            /* ===== EMPTY STATE ===== */
+            .text-center.text-muted {
+                font-size: 13px;
+                padding: 20px;
+            }
+        }
+
+        .course-card {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }

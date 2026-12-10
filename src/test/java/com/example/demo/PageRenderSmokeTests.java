@@ -15,7 +15,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import com.example.demo.Service.PasswordService;
+import com.example.demo.service.PasswordService;
 import com.example.demo.entity.Admin;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;

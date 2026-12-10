@@ -4,107 +4,12 @@
 <head>
 	<meta charset="UTF-8">
 	<title>Career Roadmaps for Students | EduPlatform</title>
+	<th:block th:replace="~{fragments/meta :: meta('Career Roadmaps for Students | EduPlatform', 'Step-by-step career roadmaps that show students which skills and courses to take next.', true)}"></th:block>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 
 	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-	<style>
-		body {
-			font-family: 'Poppins', sans-serif;
-			background: #f4f7ff;
-			margin: 0;
-			color: #222;
-		}
-
-		.hero {
-			background: linear-gradient(135deg, #4481eb, #5f9cff);
-			color: #fff;
-			padding: 90px 20px;
-			text-align: center;
-		}
-
-		.hero h1 {
-			max-width: 900px;
-			margin: auto;
-			font-size: 42px;
-			line-height: 1.3;
-		}
-
-		.hero p {
-			margin-top: 15px;
-			opacity: 0.9;
-		}
-
-		.container {
-			max-width: 900px;
-			margin: -40px auto 80px;
-			background: #fff;
-			padding: 50px;
-			border-radius: 18px;
-			box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
-		}
-
-		h2 {
-			margin-top: 50px;
-			font-size: 28px;
-			color: #222;
-		}
-
-		h3 {
-			margin-top: 25px;
-			font-size: 20px;
-			color: #333;
-		}
-
-		p {
-			line-height: 1.9;
-			margin: 15px 0;
-		}
-
-		ul {
-			margin-left: 20px;
-		}
-
-		li {
-			margin-bottom: 10px;
-		}
-
-		.highlight {
-			background: #f4f7ff;
-			padding: 20px;
-			border-radius: 14px;
-			margin: 25px 0;
-		}
-
-		.cta {
-			margin-top: 60px;
-			padding: 30px;
-			background: #f4f7ff;
-			border-radius: 16px;
-			text-align: center;
-		}
-
-		.cta a {
-			display: inline-block;
-			margin-top: 12px;
-			padding: 12px 28px;
-			background: #4481eb;
-			color: white;
-			border-radius: 30px;
-			text-decoration: none;
-			font-weight: 600;
-		}
-
-		@media (max-width: 768px) {
-			.container {
-				padding: 30px 22px;
-			}
-
-			.hero h1 {
-				font-size: 30px;
-			}
-		}
-	</style>
+	<link rel="stylesheet" th:href="@{/css/pages/blog.css}">
 </head>
 
 <body>

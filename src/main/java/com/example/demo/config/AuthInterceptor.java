@@ -42,7 +42,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 			"/student-privacy", "/teacher-homepage", "/teacher_about", "/teacher-privacy", "/admin-homepage",
 			"/admin_about",
 			// hosting health check
-			"/actuator/health");
+			"/actuator/health", "/robots.txt");
 
 	private static final List<String> PUBLIC_PREFIX = List.of("/css/", "/images/", "/javascript/", "/js/",
 			"/verify/");

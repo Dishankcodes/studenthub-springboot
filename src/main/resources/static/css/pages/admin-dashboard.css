@@ -1,0 +1,276 @@
+.stat-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: white;
+}
+
+.dashboard-card {
+    background: linear-gradient(145deg, #0f172a, #111827);
+    border-radius: 16px;
+    border: none;
+    color: #e5e7eb;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.dashboard-card .card-header {
+    border-bottom: 1px solid #1f2937;
+    font-weight: 600;
+}
+
+.activity-list {
+    list-style: none;
+    padding: 0;
+}
+
+.activity-list li {
+    padding: 10px 0;
+    border-bottom: 1px solid #1f2937;
+    font-size: 14px;
+}
+
+.stat-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.dashboard {
+    padding: 40px 32px;
+    max-width: 1500px;
+    margin: auto;
+    color: #e5e7eb;
+}
+
+.stat-card {
+    position: relative;
+    height: 100%;
+    padding: 22px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.95));
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.stat-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    padding: 1px;
+    background: linear-gradient(120deg, #6366f1, #22c55e, #06b6d4);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    opacity: 0;
+    transition: 0.3s;
+}
+
+.stat-card:hover::before {
+    opacity: 1;
+}
+
+.stat-card:hover {
+    transform: translateY(-8px) scale(1.01);
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.stat-title {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.stat-value {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.stat-icon-modern {
+    font-size: 28px;
+    opacity: 0.8;
+}
+
+.stat-progress {
+    height: 6px;
+    background: #1f2937;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 12px;
+}
+
+.stat-progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #22c55e);
+}
+
+.stat-footer {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.dashboard-card {
+    background: linear-gradient(145deg, #0f172a, #111827);
+    border-radius: 18px;
+    border: 1px solid #1f2937;
+    padding: 18px;
+}
+
+.mini-table {
+    width: 100%;
+    font-size: 13px;
+}
+
+.mini-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid #1f2937;
+}
+
+.kpi-card {
+    text-align: center;
+}
+
+.announcement-card {
+    border-left: 4px solid #6366f1;
+}
+
+.dashboard-card h5 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.dashboard-card p {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.btn i {
+    font-size: 16px;
+}
+
+.badge {
+    font-size: 11px;
+}
+
+/* ================= DASHBOARD RESPONSIVE ================= */
+@media (max-width: 992px) {
+
+    /* Reduce padding */
+    .dashboard {
+        padding: 25px 18px;
+    }
+
+    /* Buttons stack nicely */
+    .btn {
+        font-size: 14px;
+        padding: 10px;
+    }
+
+    /* Stat cards spacing */
+    .stat-card {
+        padding: 18px;
+    }
+
+    .stat-value {
+        font-size: 22px;
+    }
+}
+
+/* ================= MOBILE (MAIN FIX) ================= */
+@media (max-width: 768px) {
+
+    /* Dashboard padding */
+    .dashboard {
+        padding: 20px 12px;
+    }
+
+    /* Header */
+    .dashboard-header h2 {
+        font-size: 20px;
+    }
+
+    .dashboard-header p {
+        font-size: 13px;
+    }
+
+    /* Force full width columns */
+    .col-lg-3,
+    .col-xl-3,
+    .col-md-6 {
+        width: 100%;
+    }
+
+    /* Buttons full width */
+    .btn {
+        width: 100%;
+        font-size: 14px;
+        padding: 10px;
+    }
+
+    /* Cards */
+    .stat-card {
+        padding: 16px;
+    }
+
+    .stat-title {
+        font-size: 12px;
+    }
+
+    .stat-value {
+        font-size: 20px;
+    }
+
+    .stat-footer {
+        font-size: 11px;
+    }
+
+    /* KPI cards */
+    .kpi-card h3 {
+        font-size: 20px;
+    }
+
+    /* Tables */
+    .mini-table {
+        font-size: 12px;
+    }
+
+    /* Reduce spacing */
+    .row {
+        gap: 12px !important;
+    }
+}
+
+/* ================= SMALL MOBILE ================= */
+@media (max-width: 480px) {
+
+    .dashboard {
+        padding: 15px 8px;
+    }
+
+    .stat-card {
+        padding: 14px;
+    }
+
+    .stat-value {
+        font-size: 18px;
+    }
+
+    .dashboard-card h5 {
+        font-size: 14px;
+    }
+
+    .dashboard-card p {
+        font-size: 12px;
+    }
+}

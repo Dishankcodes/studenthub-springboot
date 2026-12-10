@@ -20,7 +20,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 		"spring.datasource.url=jdbc:h2:mem:flyway-fresh;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,VALUE",
 		"spring.flyway.enabled=true",
 		// Hibernate only checks; the schema comes entirely from V1
-		"spring.jpa.hibernate.ddl-auto=validate" })
+		"spring.jpa.hibernate.ddl-auto=validate",
+		"spring.session.jdbc.initialize-schema=never" })
 class FlywayBaselineTests {
 
 	private static final String URL = "jdbc:h2:mem:%s;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,VALUE";
@@ -35,11 +36,11 @@ class FlywayBaselineTests {
 		// The Spring context above only starts if Hibernate validation of the V1 schema passed.
 		MigrateResult again = flyway("flyway-fresh").migrate();
 		assertThat(again.migrationsExecuted).isZero(); // already applied at startup
-		assertThat(flyway("flyway-fresh").info().current().getVersion().getVersion()).isEqualTo("1");
+		assertThat(flyway("flyway-fresh").info().current().getVersion().getVersion()).isEqualTo("3");
 	}
 
 	@Test
-	void existingDatabaseIsOnlyBaselinedNotChanged() throws Exception {
+	void existingDatabaseSkipsV1ButGetsLaterMigrations() throws Exception {
 		String url = URL.formatted("flyway-existing");
 		try (Connection c = DriverManager.getConnection(url, "sa", ""); Statement st = c.createStatement()) {
 			st.execute("create table student (studid int primary key, email varchar(255))");
@@ -47,11 +48,19 @@ class FlywayBaselineTests {
 
 		MigrateResult result = flyway("flyway-existing").migrate();
 
-		assertThat(result.migrationsExecuted).isZero();
-		assertThat(flyway("flyway-existing").info().current().getType().name()).isEqualTo("BASELINE");
-		try (Connection c = DriverManager.getConnection(url, "sa", "");
-				var rs = c.getMetaData().getTables(null, null, "admin_audit_log", null)) {
-			assertThat(rs.next()).as("V1 must not have run").isFalse();
+		// V1 is skipped (the database is just marked as version 1); later migrations do run
+		assertThat(result.migrationsExecuted).isEqualTo(2);
+		assertThat(result.migrations).extracting(m -> m.version).containsExactly("2", "3");
+		try (Connection c = DriverManager.getConnection(url, "sa", "")) {
+			try (var rs = c.getMetaData().getTables(null, null, "admin_audit_log", null)) {
+				assertThat(rs.next()).as("V1 must not have run").isFalse();
+			}
+			try (var rs = c.getMetaData().getTables(null, null, "spring_session", null)) {
+				assertThat(rs.next()).as("V2 adds the session tables").isTrue();
+			}
+			try (var rs = c.getMetaData().getTables(null, null, "student_notification", null)) {
+				assertThat(rs.next()).as("V3 adds the notifications table").isTrue();
+			}
 		}
 	}
 }

@@ -17,6 +17,7 @@ It supports course creation, enrollment, certifications, internships, chat syste
 * Download **certificates**
 * Give Instructor * Course **Feedback** 
 * Apply for **internships**
+* In-app **notifications** when an application, test or certificate changes
 * Get Certificate For **Course** & **Internship**
 * Chat with teachers (WhatsApp-style system)
 * Chat with admin (Support-style system)
@@ -99,15 +100,18 @@ It supports course creation, enrollment, certifications, internships, chat syste
 ## 📂 Project Structure
 
 ```
-EduPlatform/
-│── controllers/
-│── repository/
-│── entity/
-│── templates/ (Thymeleaf)
+src/main/java/com/example/demo/
+│── controller/   (web pages and form handlers)
+│── service/      (mail, files, passwords, notifications)
+│── repository/   (Spring Data JPA)
+│── entity/  enums/  util/  config/  security/  scheduler/
+src/main/resources/
+│── templates/            (Thymeleaf pages)
+│   └── fragments/        (shared sidebars per role, <head> meta tags, pager)
 │── static/
-│   ├── css/
-│   ├── js/
-│   └── images/
+│   ├── css/pages/        (one stylesheet per page)
+│   ├── css/  javascript/  images/
+│── db/migration/         (Flyway)
 │── application.properties
 ```
 
@@ -186,7 +190,8 @@ CI (GitHub Actions) runs the same tests on every push and pull request to `maste
 The schema is versioned in `src/main/resources/db/migration`.
 
 - `V1__baseline_schema.sql` is the full schema. It only runs on an **empty** database. An existing database is marked as version 1 on first start and nothing in it changes.
-- For a schema change, add a new file such as `V2__add_course_language.sql`. Flyway runs it once on the next start, in version order. Never edit a migration that has already run anywhere.
+- `V2` adds the Spring Session tables, `V3` the student notifications table.
+- For a schema change, add a new file such as `V4__add_course_language.sql`. Flyway runs it once on the next start, in version order. Never edit a migration that has already run anywhere.
 - Hibernate still adds missing tables and columns as a safety net (`DDL_AUTO=update`, the default). Once production has started with Flyway, set `DDL_AUTO=validate` so only migrations change the schema.
 
 ### Docker
@@ -200,8 +205,11 @@ docker run -p 8082:8082 -e DB_URL=... -e DB_USER=... -e DB_PASS=... -e MAIL_USER
 
 - Login and roles are enforced centrally in `config/AuthInterceptor`. Pages are matched by URL prefix: `/admin*` and `/manage-*` for admins, `/teacher*` for teachers, `/student*`, `/chat/` and `/connection/` for students.
 - Passwords are hashed with BCrypt. Old plain-text passwords still work and are upgraded automatically on the next login.
-- Uploads go through `Service/FileStorageService`, which checks file types and cleans up file names. Private folders such as lesson videos, resumes and certificates are access-checked.
+- Uploads go through `service/FileStorageService`, which checks file types and cleans up file names. Private folders such as lesson videos, resumes and certificates are access-checked.
 - Cross-site POSTs are blocked by `config/SameOriginFilter` and the SameSite session cookie.
+- Every response carries a Content-Security-Policy and the usual hardening headers (`config/SecurityHeadersFilter`); HSTS is added behind HTTPS.
+- Sessions are stored in the database (Spring Session JDBC, cookie `SESSION`), so restarts and redeploys do not sign anyone out. Set `COOKIE_SECURE=true` in production.
+- Signed-in pages send `noindex`; only the public pages are open to search engines (`static/robots.txt`).
 - Login and code forms are rate-limited per IP (`security/LoginRateLimiter`). New students confirm their email with a code (`EMAIL_VERIFICATION`, default on).
 - Every admin change and every admin sign-in attempt is recorded in the audit log (`config/AdminAuditInterceptor`, admin page "Audit Log").
 

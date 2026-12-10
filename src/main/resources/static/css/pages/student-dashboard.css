@@ -1,0 +1,247 @@
+html {
+    font-size: 18px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    }
+
+body {
+    background: #f4f7ff;
+}
+
+.main {
+    margin-left: 240px;
+    margin-top: 56px;
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+}
+
+.sidebar.collapsed~.main {
+    margin-left: 80px;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+.sidebar {
+    height: 100%;
+    position: fixed;
+    left: 0;
+    top: 0;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 28px;
+}
+
+/* ===== CARD ===== */
+.card {
+    background: #fff;
+    padding: 32px;
+    /* BIGGEST change */
+    border-radius: 16px;
+    min-height: 160px;
+    /* forces height */
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* ===== CARD TITLE ===== */
+.card h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #0038a8;
+    margin-bottom: 8px;
+}
+
+/* ===== CARD TEXT ===== */
+.card p {
+    font-size: 15px;
+    color: #444;
+    line-height: 1.8;
+}
+
+/* ===== BUTTON ===== */
+.btn {
+    display: inline-block;
+    background: #0059ff;
+    padding: 10px 22px;
+    /* taller button */
+    margin-top: 18px;
+    border-radius: 24px;
+    color: #fff;
+    font-size: 14px;
+    text-decoration: none;
+    width: fit-content;
+}
+
+img:hover {
+    transform: scale(1.08);
+    transition: 0.2s;
+}
+
+/* ===== RECENT ACTIVITY ===== */
+
+.activity-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.activity-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #0038a8;
+    margin-bottom: 4px;
+}
+
+.activity-sub {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 18px;
+}
+
+.activity-item {
+    padding: 14px 0;
+    border-bottom: 1px solid #eef1f7;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.activity-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.activity-user i {
+    color: #22c55e;
+    font-size: 16px;
+}
+
+.activity-time {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.activity-text {
+    margin-left: 24px;
+    font-size: 14px;
+    color: #374151;
+    margin-top: 4px;
+}
+
+/* ===== FIX MOBILE LAYOUT ===== */
+@media (max-width: 768px) {
+
+    .main {
+        margin-left: 0 !important;
+        padding: 16px;
+    }
+
+    .student-topbar {
+        left: 0 !important;
+        width: 100%;
+    }
+
+}
+
+/* ================= MOBILE PERFECT FIX ================= */
+@media (max-width: 768px) {
+
+    html {
+        font-size: 16px;
+    }
+
+    /* MAIN CONTENT */
+    .main {
+        margin-left: 0 !important;
+        margin-top: 60px;
+        padding: 14px;
+    }
+
+    /* TOPBAR */
+    .student-topbar {
+        left: 0 !important;
+        width: 100%;
+        padding: 0 12px;
+    }
+
+    .page-title {
+        font-size: 15px;
+    }
+
+    .student-name {
+        display: none;
+        /* cleaner mobile */
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+        transform: translateX(-100%);
+        width: 240px;
+    }
+
+    .sidebar.mobile-show {
+        transform: translateX(0);
+    }
+
+    /* TOGGLE BUTTON FIX */
+    .toggle-btn {
+        right: -45px;
+        top: 14px;
+    }
+
+    /* CARDS GRID */
+    .cards {
+        grid-template-columns: 1fr !important;
+        gap: 16px;
+    }
+
+    .card {
+        padding: 18px;
+        min-height: auto;
+    }
+
+    /* DOUBLE COLUMN FIX */
+    div[style*="grid-template-columns:1fr 1fr"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* CONNECTIONS FIX */
+    .card div[style*="flex"] {
+        justify-content: flex-start;
+    }
+
+    /* ACTIVITY FIX */
+    .activity-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .activity-text {
+        margin-left: 0;
+    }
+
+}
