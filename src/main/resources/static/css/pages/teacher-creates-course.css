@@ -1,0 +1,86 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: #f4f6f9;
+    color: #1f1f2e;
+}
+
+.main-content {
+    margin-left: 260px;
+    padding: 20px 30px;
+    transition: margin-left 0.3s ease;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+body.sidebar-collapsed .main-content {
+    margin-left: 80px;
+}
+
+.lesson {
+    scroll-margin-top: 90px;
+
+}
+
+.card .card {
+    margin-top: 18px;
+    padding: 18px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e6e8f0;
+}
+
+#highlightContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 12px 0 16px;
+}
+
+.highlight-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 14px;
+    border-radius: 10px;
+    border: 1px solid #dcdfea;
+    background: #f9faff;
+    transition: all 0.25s ease;
+}
+
+.highlight-input::placeholder {
+    color: #9aa0b4;
+}
+
+.highlight-input:focus {
+    outline: none;
+    border-color: #6c63ff;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.12);
+}
+
+.card button.btn-outline {
+    margin-top: 6px;
+    width: fit-content;
+}
+
+.card small {
+    display: block;
+    margin-top: 8px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.thumbnail-preview {
+    width: 260px;
+    height: 150px;
+    border-radius: 12px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 2px dashed #d0d7ff;
+}

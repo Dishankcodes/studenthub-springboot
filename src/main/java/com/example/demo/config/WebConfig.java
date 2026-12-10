@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import com.example.demo.Service.FileStorageService;
+import com.example.demo.service.FileStorageService;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {

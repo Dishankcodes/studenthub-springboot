@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <!--
+      Shared <head> tags. Put right after <title>:
+      <th:block th:replace="~{fragments/meta :: meta('Page title', 'One-sentence description.', false)}"></th:block>
+      indexable=true only for public marketing pages; signed-in pages are kept out of search engines.
+    -->
+    <th:block th:fragment="meta(title, description, indexable)">
+    <meta name="description" th:content="${description}">
+    <meta name="robots" th:content="${indexable} ? 'index, follow' : 'noindex, nofollow'">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="application-name" content="EduPlatform">
+    <link rel="icon" type="image/png" th:href="@{/images/logo.png}">
+    <link rel="apple-touch-icon" th:href="@{/images/logo.png}">
+    <th:block th:if="${indexable}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="EduPlatform">
+    <meta property="og:title" th:content="${title}">
+    <meta property="og:description" th:content="${description}">
+    <meta name="twitter:card" content="summary">
+    </th:block>
+    </th:block>
+</head>
+</html>

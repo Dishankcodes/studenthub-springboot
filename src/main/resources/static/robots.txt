@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /$
+Allow: /about
+Allow: /blog
+Allow: /career
+Allow: /courses
+Allow: /teacher-homepage
+Allow: /teacher_about
+Allow: /student-privacy
+Allow: /teacher-privacy
+Allow: /student-login
+Allow: /teacher-auth
+Allow: /teacher-register
+Allow: /css/
+Allow: /images/
+Allow: /javascript/
+Disallow: /

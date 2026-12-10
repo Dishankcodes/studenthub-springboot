@@ -8,57 +8,9 @@
     <link rel="stylesheet" th:href="@{/css/student-style/stu_login_style.css}">
     <link th:href="@{/css/student-style/footer_style.css}" rel="stylesheet">
 
-    <style>
-        /* FOOTER */
-        .main-header {
-            background: #5995fd;
-            padding: 15px;
-            color: #fff;
-            font-weight: 700;
-            font-size: 22px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .password-field {
-            position: relative;
-        }
-
-        .password-field input {
-            width: 100%;
-            padding-right: 40px;
-        }
-
-        .toggle-eye {
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            cursor: pointer;
-            color: #6b7280;
-            font-size: 16px;
-        }
-
-        .forgot-password {
-            width: 100%;
-            max-width: 380px;
-            text-align: right;
-            margin: 2px 0 6px;
-        }
-
-        .forgot-password a {
-            color: #1d63ff;
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-decoration: none;
-        }
-
-        .forgot-password a:hover {
-            text-decoration: underline;
-        }
-    </style>
-    <title>Sign in / Sign up Form</title>
+    <link rel="stylesheet" th:href="@{/css/pages/student-login.css}">
+    <title>Student Sign In / Sign Up | EduPlatform</title>
+    <th:block th:replace="~{fragments/meta :: meta('Student Sign In / Sign Up | EduPlatform', 'Sign in to your EduPlatform student account or create a new one.', true)}"></th:block>
 </head>
 
 <body>

@@ -1,0 +1,302 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #f4f7ff;
+}
+
+.main {
+    margin-left: 240px;
+    margin-top: 56px;
+    padding: 20px;
+    transition: 0.3s ease;
+}
+
+.detail-container {
+    max-width: 900px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* HEADER */
+
+.detail-header {
+    background: #fff;
+    padding: 25px;
+    border-radius: 15px;
+}
+
+.detail-header h1 {
+    font-size: 26px;
+}
+
+.company {
+    color: #666;
+    margin-bottom: 10px;
+}
+
+/* META */
+
+.meta {
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+}
+
+/* SECTIONS */
+
+.detail-section {
+    background: #fff;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.detail-section h3 {
+    margin-bottom: 10px;
+}
+
+/* SKILLS */
+
+.skills span {
+    background: #eee;
+    padding: 6px 12px;
+    border-radius: 10px;
+    margin-right: 5px;
+}
+
+/* APPLY BOX */
+
+.apply-box {
+    text-align: right;
+}
+
+.apply-btn {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.import-btn {
+    background: #0ea5e9;
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.3s ease;
+    z-index: 9999;
+}
+
+.modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background: #fff;
+    margin: 5% auto;
+    padding: 20px;
+    width: 400px;
+    border-radius: 12px;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.close-btn {
+    float: right;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group input,
+textarea {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+.alert {
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.hidden {
+    display: none;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+.sidebar {
+    height: 100%;
+    position: fixed;
+    left: 0;
+    top: 0;
+}
+
+.apply-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s ease;
+}
+
+.apply-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3);
+}
+
+.apply-box .apply-btn {
+    margin: 8px 6px 0 0;
+}
+
+.btn-course {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+}
+
+@media (max-width: 768px) {
+
+    /* ===== MAIN ===== */
+    .main {
+        margin-left: 0 !important;
+        padding: 14px;
+    }
+
+    .detail-container {
+        padding: 0;
+    }
+
+    /* ===== HEADER ===== */
+    .detail-header {
+        padding: 18px;
+    }
+
+    .detail-header h1 {
+        font-size: 20px;
+    }
+
+    .company {
+        font-size: 13px;
+    }
+
+    .meta {
+        flex-direction: column;
+        gap: 8px;
+        font-size: 13px;
+    }
+
+    .detail-section {
+        padding: 16px;
+    }
+
+    .detail-section h3 {
+        font-size: 16px;
+    }
+
+    /* ===== SKILLS ===== */
+    .skills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .skills span {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
+
+    .apply-box {
+        text-align: left;
+    }
+
+    .apply-btn {
+        width: 100%;
+        justify-content: center;
+        font-size: 13px;
+        padding: 10px;
+    }
+
+    .apply-box .apply-btn {
+        margin: 8px 0;
+    }
+
+    .form-group input,
+    textarea {
+        font-size: 13px;
+    }
+
+    .form-group+div {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .alert {
+        font-size: 13px;
+        padding: 12px;
+    }
+
+}
+
+.detail-container {
+    padding-bottom: 40px;
+}

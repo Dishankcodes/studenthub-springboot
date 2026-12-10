@@ -1,0 +1,249 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #f4f7ff;
+}
+
+.main {
+    margin-left: 240px;
+    margin-top: 56px;
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+}
+
+.sidebar.collapsed~.main {
+    margin-left: 80px;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+.sidebar {
+    height: 100%;
+    position: fixed;
+    left: 0;
+    top: 0;
+}
+
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: white;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.search-box input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+}
+
+.hint {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+
+/* CARD */
+.user-card {
+    background: white;
+    padding: 16px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 14px;
+    border: 1px solid #eee;
+    transition: 0.25s;
+}
+
+.user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.user-card img {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.user-info {
+    flex: 1;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 8px;
+}
+
+.student-badge {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.teacher-badge {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+/* BUTTON GROUP */
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn {
+    border: none;
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.2s;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+}
+
+.btn-connect {
+    background: #6d28d9;
+    color: white;
+}
+
+.btn-chat {
+    background: #10b981;
+    color: white;
+    text-decoration: none;
+}
+
+.btn-profile {
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+}
+
+.status-text {
+    font-size: 13px;
+}
+
+.pending {
+    color: #f59e0b;
+}
+
+.received {
+    color: #2563eb;
+}
+
+.empty {
+    text-align: center;
+    padding: 40px;
+    color: #6b7280;
+}
+
+@media (max-width: 768px) {
+
+    /* ===== MAIN ===== */
+    .main {
+        margin-left: 0 !important;
+        margin-top: 60px;
+        padding: 14px;
+    }
+
+    /* ===== SEARCH BOX ===== */
+    .search-box {
+        padding: 12px;
+        border-radius: 12px;
+        gap: 8px;
+    }
+
+    .search-box input {
+        font-size: 14px;
+    }
+
+    .hint {
+        font-size: 12.5px;
+        margin-bottom: 14px;
+    }
+
+    /* ===== USER CARD ===== */
+    .user-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    /* PROFILE ROW */
+    .user-card img {
+        width: 50px;
+        height: 50px;
+    }
+
+    .user-info {
+        width: 100%;
+    }
+
+    .user-name {
+        font-size: 14px;
+    }
+
+    /* ===== ACTIONS ===== */
+    .actions {
+        width: 100%;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .btn,
+    .btn-chat,
+    .btn-profile,
+    .btn-connect {
+        width: 100%;
+        justify-content: center;
+        font-size: 13px;
+        padding: 10px;
+    }
+
+    /* STATUS TEXT */
+    .status-text {
+        font-size: 12px;
+    }
+
+    /* BADGES */
+    .badge {
+        font-size: 10px;
+        padding: 2px 6px;
+    }
+
+    /* EMPTY */
+    .empty {
+        font-size: 14px;
+        padding: 30px 10px;
+    }
+}

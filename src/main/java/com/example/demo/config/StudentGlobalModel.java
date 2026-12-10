@@ -26,6 +26,18 @@ public class StudentGlobalModel {
 	
 	@Autowired
 	private ConnectionRepository connectionRepo;
+
+	@Autowired
+	private com.example.demo.repository.StudentNotificationRepository notificationRepo;
+
+	/** Unread in-app notifications, shown as a badge on the sidebar's Notifications link. */
+	@ModelAttribute("unreadAlerts")
+	public Long unreadAlerts(HttpSession session, HttpServletRequest req) {
+		Integer studentId = (Integer) session.getAttribute("studentId");
+		if (studentId == null || !isStudentPage(req))
+			return 0L;
+		return notificationRepo.countByStudentIdAndReadAtIsNull(studentId);
+	}
 	
 
 	/** Only student pages need these values; skip the DB queries for admin/teacher/AJAX requests. */

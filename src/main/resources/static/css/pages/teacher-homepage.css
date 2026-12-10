@@ -1,0 +1,346 @@
+:root {
+    --primary: #f6a623;
+    --primary-dark: #d48821;
+    --bg: #fffdf8;
+    --card-bg: #ffffff;
+    --text-dark: #333;
+    --text-muted: #666;
+}
+
+/* ===================== GLOBAL ===================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text-dark);
+}
+
+/* ===================== NAVBAR ===================== */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 120px;
+    background: var(--primary);
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: 700;
+    color: white;
+}
+
+.navbar nav {
+    display: flex;
+    gap: 30px;
+}
+
+.navbar nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 15px;
+    position: relative;
+}
+
+.navbar nav a::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    background: #fff3c4;
+    left: 0;
+    bottom: -6px;
+    transition: 0.3s;
+}
+
+.navbar nav a:hover::after {
+    width: 100%;
+}
+
+.auth-btns button {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: none;
+    margin-left: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.role-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.student {
+    background: #fff3c4;
+    color: var(--primary);
+}
+
+.teacher {
+    background: white;
+    color: var(--primary);
+}
+
+.admin {
+    background: #2f2f55;
+    color: white;
+}
+
+/* ===================== HERO ===================== */
+
+.hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 90px 80px;
+    background: linear-gradient(135deg, var(--primary), #f8b547);
+    border-bottom-left-radius: 180px;
+    border-bottom-right-radius: 180px;
+    color: white;
+}
+
+.hero-text h1 {
+    font-size: 42px;
+    line-height: 1.3;
+}
+
+.hero-text span {
+    color: #fff3c4;
+}
+
+.hero-text p {
+    margin: 20px 0;
+    font-size: 18px;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 15px;
+}
+
+.btn-primary {
+    background: white;
+    color: var(--primary);
+    padding: 14px 28px;
+    border-radius: 30px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-primary:hover {
+    background: #fff3c4;
+}
+
+.hero img {
+    width: 420px;
+}
+
+/* ===================== INFO ===================== */
+
+.info {
+    padding: 80px 20px;
+    text-align: center;
+}
+
+.info h2 {
+    font-size: 32px;
+    margin-bottom: 40px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+    max-width: 1000px;
+    margin: auto;
+}
+
+.info-item {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    transition: 0.3s;
+}
+
+.info-item:hover {
+    transform: translateY(-6px);
+}
+
+.info-item p {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+/* ===================== STATS ===================== */
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 70px 80px;
+}
+
+.stat {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    flex: 1;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+}
+
+.stat h2 {
+    color: var(--primary);
+}
+
+.stat p {
+    color: var(--text-muted);
+}
+
+/* ===================== FOOTER ===================== */
+
+.edu-footer {
+    background: #2e3440;
+    color: white;
+    padding: 60px 120px 30px;
+}
+
+.footer-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    justify-content: space-between;
+}
+
+.footer-col a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    margin-bottom: 6px;
+}
+
+.footer-col a:hover {
+    color: var(--primary);
+}
+
+.footer-bottom {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 30px;
+}
+
+/* ===================== RESPONSIVE ===================== */
+
+@media (max-width: 768px) {
+    body {
+        overflow-x: hidden;
+    }
+
+    .navbar {
+        flex-direction: column;
+        align-items: center;
+        padding: 15px;
+        gap: 10px;
+    }
+
+    .logo {
+        font-size: 22px;
+    }
+
+    .navbar nav {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .navbar nav a {
+        font-size: 13px;
+    }
+
+    .auth-btns {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .auth-btns button {
+        font-size: 12px;
+        padding: 6px 12px;
+        margin: 0;
+    }
+
+    .hero {
+        flex-direction: column-reverse;
+        text-align: center;
+        padding: 50px 20px;
+        border-radius: 0 0 80px 80px;
+        gap: 20px;
+    }
+
+    .hero-text h1 {
+        font-size: 26px;
+    }
+
+    .hero img {
+        width: 100%;
+        max-width: 260px;
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .btn-primary {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats {
+        flex-direction: column;
+        padding: 40px 20px;
+    }
+
+    .edu-footer {
+        padding: 40px 20px;
+    }
+
+    .footer-container {
+        flex-direction: column;
+        gap: 25px;
+        text-align: center;
+    }
+
+    .footer-col h4 {
+        font-size: 16px;
+    }
+
+    .footer-col a {
+        font-size: 14px;
+    }
+
+    .footer-col p {
+        font-size: 13px;
+    }
+
+    .footer-bottom {
+        font-size: 12px;
+    }
+}

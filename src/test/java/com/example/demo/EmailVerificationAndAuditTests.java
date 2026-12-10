@@ -25,8 +25,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.example.demo.Service.EmailService;
-import com.example.demo.Service.PasswordService;
+import com.example.demo.service.EmailService;
+import com.example.demo.service.PasswordService;
 import com.example.demo.entity.AdminAuditLog;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;

@@ -1,0 +1,362 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #f4f7ff;
+}
+
+.main {
+    margin-left: 240px;
+    margin-top: 56px;
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+}
+
+
+.sidebar.collapsed~.main {
+    margin-left: 80px;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+.sidebar {
+    height: 100%;
+    position: fixed;
+    left: 0;
+    top: 0;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 30px;
+}
+
+.course-header {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+    margin-bottom: 40px;
+}
+
+.course-info {
+    background: #fff;
+    padding: 25px;
+    border-radius: 14px;
+}
+
+.course-info h1 {
+    font-size: 26px;
+    margin-bottom: 10px;
+}
+
+.course-info p {
+    color: #555;
+    margin-bottom: 15px;
+}
+
+.course-highlights {
+    background: #fff;
+    padding: 22px;
+    border-radius: 14px;
+}
+
+.course-highlights h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+
+.course-highlights ul {
+    list-style: none;
+    padding: 0;
+}
+
+.course-highlights li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #444;
+}
+
+.course-highlights i {
+    color: #22c55e;
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.btn-enroll {
+    display: inline-block;
+    background: #1f1f2e;
+    color: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    width: 100%;
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: none;
+    /* 🔥 FIX underline */
+    transition: all 0.25s ease;
+}
+
+.btn-enroll:hover {
+    background: #2b2b40;
+    transform: translateY(-1px);
+}
+
+.enroll-box {
+    background: #fff;
+    padding: 25px;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.price {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.curriculum {
+    margin-top: 30px;
+    background: #fff;
+    padding: 25px;
+    border-radius: 14px;
+}
+
+.module {
+    margin-bottom: 18px;
+}
+
+.lesson {
+    font-size: 14px;
+    color: #555;
+    padding-left: 18px;
+    margin-top: 6px;
+}
+
+.lesson i {
+    margin-right: 6px;
+}
+
+.reviews {
+    margin-top: 35px;
+    background: #fff;
+    padding: 25px;
+    border-radius: 14px;
+}
+
+.reviews h3 {
+    margin-bottom: 18px;
+}
+
+.review {
+    border-left: 4px solid #facc15;
+    padding-left: 15px;
+    margin-bottom: 18px;
+}
+
+.review p {
+    margin: 6px 0;
+    color: #444;
+}
+
+.review small {
+    color: #777;
+}
+
+.module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px;
+    background: #f4f6f9;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.module-header i {
+    transition: transform 0.3s ease;
+}
+
+.module.open .module-header i {
+    transform: rotate(180deg);
+}
+
+.module-lessons {
+    display: none;
+    padding: 12px 18px;
+}
+
+.module.open .module-lessons {
+    display: block;
+}
+
+.preview-tag {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+}
+
+.enroll-box {
+    position: sticky;
+    top: 90px;
+}
+
+.enroll-primary {
+    background: #1f1f2e;
+}
+
+.enroll-continue {
+    background: #4f46e5;
+}
+
+.enroll-complete {
+    background: #16a34a;
+}
+
+.btn-secondary {
+    background: #facc15;
+    color: #1f2937;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.btn-enroll i,
+.btn-secondary i {
+    margin-right: 8px;
+    font-size: 16px;
+}
+
+.doubt-btn {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+
+.doubt-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-2px);
+}
+
+
+.instructor-link {
+    color: #4f46e5;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.instructor-link:hover {
+    text-decoration: underline;
+    color: #3730a3;
+}
+
+@media (max-width: 768px) {
+
+    /* ===== MAIN ===== */
+    .main {
+        margin-left: 0 !important;
+        padding: 14px;
+    }
+
+    .container {
+        padding: 14px;
+    }
+
+    /* ===== GRID FIX (MOST IMPORTANT) ===== */
+    .course-header {
+        grid-template-columns: 1fr;
+        /* stack */
+        gap: 16px;
+    }
+
+    /* ===== COURSE INFO ===== */
+    .course-info {
+        padding: 18px;
+    }
+
+    .course-info h1 {
+        font-size: 20px;
+    }
+
+    .course-info p {
+        font-size: 13px;
+    }
+
+    /* ===== HIGHLIGHTS ===== */
+    .course-highlights {
+        padding: 16px;
+    }
+
+    .course-highlights li {
+        font-size: 13px;
+    }
+
+    /* ===== ENROLL BOX ===== */
+    .enroll-box {
+        position: static;
+        /* remove sticky */
+        padding: 18px;
+    }
+
+    .price {
+        font-size: 20px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn-enroll,
+    .btn-secondary {
+        width: 100%;
+        text-align: center;
+        font-size: 13px;
+        padding: 12px;
+    }
+
+    /* ===== PREVIEW ===== */
+    .card {
+        padding: 16px;
+    }
+
+    video {
+        height: auto;
+    }
+
+    /* ===== CURRICULUM ===== */
+    .curriculum {
+        padding: 18px;
+    }
+
+    .module-header {
+        font-size: 14px;
+        padding: 12px;
+    }
+
+    .lesson {
+        font-size: 13px;
+        padding-left: 10px;
+    }
+
+    /* ===== REVIEWS ===== */
+    .reviews {
+        padding: 18px;
+    }
+
+    .review p {
+        font-size: 13px;
+    }
+
+}

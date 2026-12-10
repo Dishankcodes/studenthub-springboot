@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared admin sidebar. Use: <aside th:replace="~{fragments/admin-sidebar :: sidebar('page-path')}"></aside> -->
+<aside th:fragment="sidebar(active)" class="vertical-sidebar">
+    <input type="checkbox" id="sidebar-toggle" class="checkbox-input">
+    <nav>
+        <header>
+            <div class="sidebar__toggle-container">
+                <label for="sidebar-toggle" class="nav__toggle" tabindex="0">
+                    <span class="toggle--icons"> <i class="bi bi-list toggle--open"></i><i
+                            class="bi bi-x-lg toggle--close"></i>
+                    </span>
+                </label>
+            </div>
+            <figure>
+                <img class="codepen-logo" th:src="@{/images/admin-avatar.png}" alt="Admin">
+                <figcaption>
+                    <p class="user-id" th:text="${username != null ? username : 'Admin'}">Admin</p>
+                    <p class="user-role">Administrator</p>
+                </figcaption>
+            </figure>
+        </header>
+
+        <section class="sidebar__wrapper">
+            <ul class="sidebar__list">
+                <li class="sidebar__item item--heading">
+                    <h2 class="sidebar__item--heading">General</h2>
+                </li>
+                <li class="sidebar__item"><a th:href="@{/admin-dashboard}" th:classappend="${active == 'admin-dashboard'} ? 'active'" th:aria-current="${active == 'admin-dashboard'} ? 'page'" aria-label="Dashboard"><i
+                            class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+                <li class="sidebar__item"><a th:href="@{/manage-students}" th:classappend="${active == 'manage-students'} ? 'active'" th:aria-current="${active == 'manage-students'} ? 'page'" aria-label="Student Management"><i
+                            class="bi bi-people"></i><span>Student Management</span></a></li>
+                <li class="sidebar__item"><a th:href="@{/manage-teachers}" th:classappend="${active == 'manage-teachers'} ? 'active'" th:aria-current="${active == 'manage-teachers'} ? 'page'" aria-label="Instructor Management"><i
+                            class="bi bi-person-badge"></i><span>Instructor Management</span></a></li>
+                <li class="sidebar__item"><a th:href="@{/manage-courses}" th:classappend="${active == 'manage-courses'} ? 'active'" th:aria-current="${active == 'manage-courses'} ? 'page'" aria-label="Course Management"><i
+                            class="bi bi-book"></i><span>Course Management</span></a></li>
+                <li class="sidebar__item">
+                    <a th:href="@{/manage-internships}" th:classappend="${active == 'manage-internships'} ? 'active'" th:aria-current="${active == 'manage-internships'} ? 'page'" aria-label="Internship Management">
+                        <i class="bi bi-kanban"></i><span>Internship Management</span></a>
+                </li>
+                <li class="sidebar__item">
+                    <a th:href="@{/admin-post-internships}" th:classappend="${active == 'admin-post-internships'} ? 'active'" th:aria-current="${active == 'admin-post-internships'} ? 'page'" aria-label="Post Internships">
+                        <i class="bi bi-plus-circle"></i><span>Post Internships </span></a>
+                </li>
+                <li class="sidebar__item">
+                    <a th:href="@{/admin-chat}" th:classappend="${active == 'admin-chat'} ? 'active'" th:aria-current="${active == 'admin-chat'} ? 'page'" aria-label="Chat System">
+                        <i class="bi bi-chat-dots"></i><span>Chat System</span></a>
+                </li>
+                <li class="sidebar__item"><a th:href="@{/admin-announcement}" th:classappend="${active == 'admin-announcement'} ? 'active'" th:aria-current="${active == 'admin-announcement'} ? 'page'" aria-label="Announcements"><i
+                            class="bi bi-briefcase"></i><span>Announcements</span></a></li>
+                <li class="sidebar__item"><a th:href="@{/admin-design}" th:classappend="${active == 'admin-design'} ? 'active'" th:aria-current="${active == 'admin-design'} ? 'page'" aria-label="Certificate Design"><i
+                            class="bi bi-layout-text-window"></i><span>Certificate Design</span></a></li>
+
+                <li class="sidebar__item"><a th:href="@{/admin-audit-log}" th:classappend="${active == 'admin-audit-log'} ? 'active'" th:aria-current="${active == 'admin-audit-log'} ? 'page'" aria-label="Audit Log">
+                        <i class="bi bi-clock-history"></i><span>Audit Log</span></a></li>
+                <li class="sidebar__item"><a th:href="@{/admin-logout}" aria-label="Logout"><i
+                            class="bi bi-box-arrow-right"></i><span>Logout</span></a></li>
+            </ul>
+        </section>
+    </nav>
+</aside>
+</body>
+</html>
