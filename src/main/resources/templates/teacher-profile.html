@@ -53,6 +53,8 @@
 				<div class="teacher-photo">
 					<img th:src="${profile.profileImage != null ? profile.profileImage: '/images/default.jpg'}"
 						alt="Teacher Profile">
+					<p th:if="${uploadError}" class="upload-error" style="color: #c0392b; font-size: 0.85rem"
+						th:text="${uploadError}"></p>
 					<form th:action="@{/teacher-profile/upload-image}" method="post" enctype="multipart/form-data">
 
 						<label class="photo-upload">

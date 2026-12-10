@@ -12,6 +12,7 @@ import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.StudentRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @ControllerAdvice
@@ -27,21 +28,28 @@ public class StudentGlobalModel {
 	private ConnectionRepository connectionRepo;
 	
 
+	/** Only student pages need these values; skip the DB queries for admin/teacher/AJAX requests. */
+	private static boolean isStudentPage(HttpServletRequest req) {
+		String p = req.getRequestURI().substring(req.getContextPath().length());
+		return (p.startsWith("/student") || p.startsWith("/chat") || p.startsWith("/connection"))
+				&& !p.endsWith("-ajax");
+	}
+
 	@ModelAttribute("loggedStudent")
-	public Student loggedStudent(HttpSession session) {
+	public Student loggedStudent(HttpSession session, HttpServletRequest req) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
-		if (studentId == null)
+		if (studentId == null || !isStudentPage(req))
 			return null;
 
 		return studentRepo.findById(studentId).orElse(null);
 	}
-	
+
 	@ModelAttribute("notifCount")
-	public Long notificationCount(HttpSession session) {
+	public Long notificationCount(HttpSession session, HttpServletRequest req) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
-		if (studentId == null)
+		if (studentId == null || !isStudentPage(req))
 			return 0L;
 
 		ChatUser me = chatUserRepo.findByRefIdAndType(studentId, UserType.STUDENT).orElse(null);

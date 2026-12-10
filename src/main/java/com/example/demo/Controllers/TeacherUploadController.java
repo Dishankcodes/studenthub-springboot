@@ -1,16 +1,15 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.Lesson;
 import com.example.demo.entity.NoteCategory;
 import com.example.demo.entity.Teacher;
@@ -21,6 +20,8 @@ import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.NoteCategoryRepository;
 import com.example.demo.repository.TeacherNotesRepository;
 import com.example.demo.repository.TeacherRepository;
+
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class TeacherUploadController {
@@ -37,80 +38,104 @@ public class TeacherUploadController {
 	@Autowired
 	private NoteCategoryRepository categoryRepo;
 
+	@Autowired
+	private FileStorageService fileStorage;
+
+	/** Returns the lesson only if its course belongs to the logged-in teacher, otherwise null. */
+	private Lesson ownedLesson(Integer lessonId, HttpSession session) {
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		if (lessonId == null || teacherId == null) {
+			return null;
+		}
+		Lesson lesson = lessonRepo.findById(lessonId).orElse(null);
+		if (lesson == null || lesson.getModule() == null || lesson.getModule().getCourse() == null
+				|| lesson.getModule().getCourse().getTeacher() == null
+				|| !teacherId.equals(lesson.getModule().getCourse().getTeacher().getTeacherId())) {
+			return null;
+		}
+		return lesson;
+	}
+
+	private static String lessonRedirect(Lesson lesson, String msg) {
+		Integer moduleId = lesson.getModule().getModuleId();
+		return "redirect:/teacher-creates-course?courseId=" + lesson.getModule().getCourse().getCourseId()
+				+ "&openModule=" + moduleId + "&openLesson=" + lesson.getLessonId()
+				+ (msg != null ? "&msg=" + msg : "") + "#module-" + moduleId;
+	}
+
 	@PostMapping("/teacher/lesson/video")
-	public String uploadLessonVideo(@RequestParam Integer lessonId, @RequestParam("videoFile") MultipartFile videoFile,
-			@RequestParam(required = false) boolean freePreview) throws IOException {
+	public String uploadLessonVideo(@RequestParam Integer lessonId,
+			@RequestParam(value = "videoFile", required = false) MultipartFile videoFile,
+			@RequestParam(required = false) boolean freePreview, HttpSession session, RedirectAttributes ra)
+			throws IOException {
 
-		Lesson lesson = lessonRepo.findById(lessonId).orElseThrow();
-
-		// ❌ No file selected
-		if (videoFile == null || videoFile.isEmpty()) {
-			return "redirect:/teacher-creates-course?courseId=" + lesson.getModule().getCourse().getCourseId()
-					+ "&openLesson=" + lessonId + "&msg=video_error";
+		Lesson lesson = ownedLesson(lessonId, session);
+		if (lesson == null) {
+			return "redirect:/teacher-course";
 		}
 
-		// ✅ check if replacing
+		// No file selected
+		if (videoFile == null || videoFile.isEmpty()) {
+			return lessonRedirect(lesson, "video_error");
+		}
+
 		boolean alreadyExists = lesson.getContentUrl() != null;
 
-		String basePath = System.getProperty("user.dir") + "/uploads/lesson-videos/" + lessonId;
-
-		File dir = new File(basePath);
-		if (!dir.exists())
-			dir.mkdirs();
-
-		String fileName = System.currentTimeMillis() + "_" + videoFile.getOriginalFilename();
-
-		File destination = new File(dir, fileName);
-		videoFile.transferTo(destination);
-
-		lesson.setContentUrl("/uploads/lesson-videos/" + lessonId + "/" + fileName);
+		try {
+			// stored as /uploads/lesson-videos/{lessonId}/{timestamp}_{name} (same layout as before)
+			lesson.setContentUrl(fileStorage.store(videoFile, "lesson-videos/" + lessonId, FileStorageService.Kind.VIDEO));
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("error", e.getMessage());
+			return lessonRedirect(lesson, null);
+		}
 		lesson.setFreePreview(freePreview);
 
 		lessonRepo.save(lesson);
 
-		return "redirect:/teacher-creates-course?courseId=" + lesson.getModule().getCourse().getCourseId()
-				+ "&openModule=" + lesson.getModule().getModuleId() + "&openLesson=" + lessonId + "&msg=video_uploaded"
-				+ "#module-" + lesson.getModule().getModuleId();
+		return lessonRedirect(lesson, alreadyExists ? "video_updated" : "video_uploaded");
 	}
 
 	@PostMapping("/teacher/lesson/notes")
-	public String uploadLessonNotes(@RequestParam Integer lessonId, @RequestParam MultipartFile notesFile,
-			@RequestParam(required = false, defaultValue = "false") boolean freePreview) throws IOException {
+	public String uploadLessonNotes(@RequestParam Integer lessonId,
+			@RequestParam(required = false) MultipartFile notesFile,
+			@RequestParam(required = false, defaultValue = "false") boolean freePreview, HttpSession session,
+			RedirectAttributes ra) throws IOException {
 
-		Lesson lesson = lessonRepo.findById(lessonId).orElseThrow();
+		Lesson lesson = ownedLesson(lessonId, session);
+		if (lesson == null) {
+			return "redirect:/teacher-course";
+		}
 
 		boolean alreadyExists = lesson.getContentUrl() != null;
 
-		String basePath = System.getProperty("user.dir") + "/uploads/lesson-notes/" + lessonId;
-
-		File dir = new File(basePath);
-		if (!dir.exists())
-			dir.mkdirs();
-
-		String fileName = System.currentTimeMillis() + "_" + notesFile.getOriginalFilename();
-
-		File destination = new File(dir, fileName);
-		notesFile.transferTo(destination);
-
-		lesson.setContentUrl("/uploads/lesson-notes/" + lessonId + "/" + fileName);
+		try {
+			// stored as /uploads/lesson-notes/{lessonId}/{timestamp}_{name} (same layout as before)
+			lesson.setContentUrl(
+					fileStorage.store(notesFile, "lesson-notes/" + lessonId, FileStorageService.Kind.DOCUMENT));
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("error", e.getMessage());
+			return lessonRedirect(lesson, null);
+		}
 		lesson.setFreePreview(freePreview);
 
 		lessonRepo.save(lesson);
 
-		return "redirect:/teacher-creates-course?courseId=" + lesson.getModule().getCourse().getCourseId()
-				+ "&openModule=" + lesson.getModule().getModuleId() + "&openLesson=" + lessonId + "&msg="
-				+ (alreadyExists ? "notes_updated" : "notes_uploaded") + "#module-" + lesson.getModule().getModuleId();
+		return lessonRedirect(lesson, alreadyExists ? "notes_updated" : "notes_uploaded");
 	}
 
-	// ===== EXAMS & QUIZZES =====
+	// ===== TEACHER NOTES (reviewed by admin) =====
 
 	@PostMapping("/teacher-notes/upload")
 	public String uploadTeacherNote(@RequestParam String title, @RequestParam(required = false) String description,
-			@RequestParam Integer categoryId, @RequestParam MultipartFile file) throws IOException {
+			@RequestParam Integer categoryId, @RequestParam(required = false) MultipartFile file,
+			HttpSession session, RedirectAttributes ra) throws IOException {
 
-		// Integer teacherId = (Integer) session.getAttribute("teacherId");
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		Teacher teacher = teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
 
 		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			return "redirect:/teacher-activity?error=blocked";
@@ -120,13 +145,20 @@ public class TeacherUploadController {
 			return "redirect:/teacher-activity?error=suspended";
 		}
 
-		NoteCategory category = categoryRepo.findById(categoryId).orElseThrow();
+		NoteCategory category = categoryRepo.findById(categoryId).orElse(null);
+		if (category == null) {
+			ra.addFlashAttribute("uploadError", "Please choose a valid category.");
+			return "redirect:/teacher-activity";
+		}
 
-		String dir = System.getProperty("user.dir") + "/uploads/teacher-notes/";
-		Files.createDirectories(Paths.get(dir));
-
-		String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-		file.transferTo(new File(dir + fileName));
+		String fileUrl;
+		try {
+			// stored as /uploads/teacher-notes/{timestamp}_{name} (same layout as before)
+			fileUrl = fileStorage.store(file, "teacher-notes", FileStorageService.Kind.DOCUMENT);
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("uploadError", e.getMessage());
+			return "redirect:/teacher-activity";
+		}
 
 		TeacherNotes note = new TeacherNotes();
 		note.setTitle(title);
@@ -135,7 +167,7 @@ public class TeacherUploadController {
 		note.setCategory(category);
 		note.setStatus(NoteStatus.PENDING);
 		note.setApproved(false);
-		note.setFileUrl("/uploads/teacher-notes/" + fileName);
+		note.setFileUrl(fileUrl);
 
 		teacherNoteRepo.save(note);
 

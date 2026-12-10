@@ -169,8 +169,10 @@
 			<!-- ===== TEACHER STATUS MESSAGE ===== -->
 			<div id="statusMessage" th:if="${param.msg == 'pending'}" class="info status-pending">
 				✅ Notes uploaded successfully.<br>
-				⏳ Under review. Auto-approval in progress.
+				⏳ Under review. An admin will approve or reject it.
 			</div>
+
+			<div th:if="${uploadError}" class="info status-rejected" th:text="${uploadError}"></div>
 
 			<div id="statusMessage" th:if="${teacherMsg}" th:switch="${#strings.substringBefore(teacherMsg, ':')}"
 				class="info">

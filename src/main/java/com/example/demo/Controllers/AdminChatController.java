@@ -1,7 +1,6 @@
 package com.example.demo.Controllers;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,16 +15,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.example.demo.entity.ChatMessage;
 import com.example.demo.entity.ChatRoom;
 import com.example.demo.entity.ChatUser;
-import com.example.demo.entity.Student;
-import com.example.demo.entity.Teacher;
-import com.example.demo.entity.TeacherProfile;
+import com.example.demo.Service.ChatDirectoryService;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.ChatMessageRepository;
 import com.example.demo.repository.ChatRoomRepository;
 import com.example.demo.repository.ChatUserRepository;
-import com.example.demo.repository.StudentRepository;
-import com.example.demo.repository.TeacherProfileRepo;
-import com.example.demo.repository.TeacherRepository;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -42,13 +36,7 @@ public class AdminChatController {
 	private ChatMessageRepository messageRepo;
 	
 	@Autowired
-	private StudentRepository studentRepo;
-	
-	@Autowired
-	private TeacherRepository teacherRepo;
-	
-	@Autowired
-	private TeacherProfileRepo teacherProfileRepo;
+	private ChatDirectoryService chatDirectory;
 
 	private ChatUser getAdmin() {
 		return chatUserRepo.findByRefIdAndType(1, UserType.ADMIN).orElseGet(() -> {
@@ -68,31 +56,9 @@ public class AdminChatController {
 		List<ChatUser> users = chatUserRepo.findAll();
 		users.removeIf(u -> u.getType() == UserType.ADMIN);
 
-		// 🔥 MAP
-		Map<Integer, String> nameMap = new HashMap<>();
-		Map<Integer, String> imageMap = new HashMap<>();
-
-		for (ChatUser u : users) {
-
-			if (u.getType() == UserType.STUDENT) {
-				Student s = studentRepo.findById(u.getRefId()).orElse(null);
-				if (s != null) {
-					nameMap.put(u.getId(), s.getFullname());
-					imageMap.put(u.getId(), s.getProfileImage());
-				}
-			}
-
-			else if (u.getType() == UserType.TEACHER) {
-				Teacher t = teacherRepo.findById(u.getRefId()).orElse(null);
-				if (t != null) {
-					nameMap.put(u.getId(), t.getFirstname() + " " + t.getLastname());
-
-					TeacherProfile p = teacherProfileRepo.findByTeacherTeacherId(u.getRefId());
-					if (p != null)
-						imageMap.put(u.getId(), p.getProfileImage());
-				}
-			}
-		}
+		ChatDirectoryService.Directory directory = chatDirectory.resolve(users);
+		Map<Integer, String> nameMap = directory.nameMap();
+		Map<Integer, String> imageMap = directory.imageMap();
 
 		model.addAttribute("nameMap", nameMap);
 		model.addAttribute("imageMap", imageMap);
@@ -133,34 +99,6 @@ public class AdminChatController {
 		    }
 		}
 		
-		Map<Integer, String> lastMessageMap = new HashMap<>();
-		Map<Integer, String> timeMap = new HashMap<>();
-
-		for (ChatUser u : users) {
-
-		    Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-		    if (roomOpt.isPresent()) {
-
-		        ChatMessage m = messageRepo
-		                .findTop1ByChatRoomIdOrderByTimestampDesc(roomOpt.get().getId());
-
-		        if (m != null) {
-		            lastMessageMap.put(u.getId(), m.getContent());
-
-		            timeMap.put(u.getId(),
-		                    m.getTimestamp().toLocalTime().toString().substring(0, 5));
-		        } else {
-		            lastMessageMap.put(u.getId(), "Start chat...");
-		            timeMap.put(u.getId(), "");
-		        }
-
-		    } else {
-		        lastMessageMap.put(u.getId(), "Start chat...");
-		        timeMap.put(u.getId(), "");
-		    }
-		}
-
 		if (roomId != null) {
             for (ChatMessage msg : messages) {
                 if (!msg.isSeen() && !msg.getSender().getId().equals(me.getId())) {
@@ -170,29 +108,11 @@ public class AdminChatController {
             messageRepo.saveAll(messages);
         }
 
-		Map<Integer, Long> unreadMap = new HashMap<>();
+		ChatDirectoryService.RoomSummary summary = chatDirectory.summarize(me, users);
 
-		for (ChatUser u : users) {
-
-		    Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-		    if (roomOpt.isPresent()) {
-
-		        Long count = messageRepo.countByChatRoomIdAndSeenFalseAndSenderIdNot(
-		                roomOpt.get().getId(),
-		                me.getId()
-		        );
-
-		        unreadMap.put(u.getId(), count);
-
-		    } else {
-		        unreadMap.put(u.getId(), 0L);
-		    }
-		}
-
-		model.addAttribute("unreadMap", unreadMap);
-		model.addAttribute("lastMessageMap", lastMessageMap);
-		model.addAttribute("timeMap", timeMap);
+		model.addAttribute("unreadMap", summary.unreadMap());
+		model.addAttribute("lastMessageMap", summary.lastMessageMap());
+		model.addAttribute("timeMap", summary.timeMap());
 		model.addAttribute("users", users);
 		model.addAttribute("selectedUser", selectedUser);
 		model.addAttribute("selectedName", selectedName);
@@ -206,12 +126,20 @@ public class AdminChatController {
 	@PostMapping("/admin/send")
 	public String sendAdmin(@RequestParam Integer roomId, @RequestParam String content, HttpSession session) {
 
-		Integer senderId = (Integer) session.getAttribute("chatUserId");
+		// the admin always chats as the admin chat user (session value may be missing or stale)
+		ChatUser sender = getAdmin();
+		Integer senderId = sender.getId();
+		session.setAttribute("chatUserId", senderId);
 
-		ChatUser sender = chatUserRepo.findById(senderId).orElse(null);
 		ChatRoom room = chatRoomRepo.findById(roomId).orElse(null);
 
-		if (sender == null || room == null)
+		if (room == null || content == null || content.isBlank())
+			return "redirect:/admin-chat";
+
+		// only allow posting into rooms the admin is part of
+		boolean member = (room.getUser1() != null && senderId.equals(room.getUser1().getId()))
+				|| (room.getUser2() != null && senderId.equals(room.getUser2().getId()));
+		if (!member)
 			return "redirect:/admin-chat";
 
 		ChatMessage msg = new ChatMessage();

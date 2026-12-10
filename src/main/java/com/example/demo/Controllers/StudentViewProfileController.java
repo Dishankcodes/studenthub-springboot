@@ -1,5 +1,6 @@
 package com.example.demo.Controllers;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Course;
+import com.example.demo.entity.Enrollment;
 import com.example.demo.entity.InstructorFeedback;
 import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
@@ -57,9 +59,9 @@ public class StudentViewProfileController {
 	private InstructorFeedbackRepository feedbackRepo;
 
 	@GetMapping("/student-view-profile")
-	public String viewProfile(@RequestParam Integer userId) {
+	public String viewProfile(@RequestParam(required = false) Integer userId) {
 
-		ChatUser user = chatUserRepo.findById(userId).orElse(null);
+		ChatUser user = userId != null ? chatUserRepo.findById(userId).orElse(null) : null;
 
 		if (user == null) {
 			return "redirect:/student-chat";
@@ -79,11 +81,13 @@ public class StudentViewProfileController {
 	// student-profile view i mean student to student view method is in connection controller
 
 	@GetMapping("/student-teacher-view")
-	public String viewTeacherDashboard(@RequestParam Integer id, HttpSession session, Model model) {
+	public String viewTeacherDashboard(@RequestParam(required = false) Integer id, HttpSession session, Model model) {
 
 		Integer myId = (Integer) session.getAttribute("studentId");
 		if (myId == null)
 			return "redirect:/student-login";
+		if (id == null)
+			return "redirect:/student-chat";
 
 		Teacher teacher = teacherRepo.findById(id).orElse(null);
 
@@ -103,29 +107,41 @@ public class StudentViewProfileController {
 		if (totalRatings == null)
 			totalRatings = 0L;
 
-		List<Course> courses = courseRepo.findByTeacherTeacherIdAndStatusNot(id, CourseStatus.DELETED);
+		Map<Integer, Boolean> enrolledMap = new HashMap<>();
+
+		List<Enrollment> myEnrollments = enrollmentRepo.findByStudentStudid(myId);
+		java.util.Set<Integer> myCourseIds = new java.util.HashSet<>();
+		for (Enrollment e : myEnrollments) {
+			if (e.getCourse() != null)
+				myCourseIds.add(e.getCourse().getCourseId());
+		}
+
+		// students only see published courses (plus any they are already enrolled in)
+		List<Course> courses = new ArrayList<>();
+		for (Course c : courseRepo.findByTeacherTeacherIdAndStatusNot(id, CourseStatus.DELETED)) {
+
+			boolean enrolled = myCourseIds.contains(c.getCourseId());
+
+			if (enrolled || c.getStatus() == CourseStatus.PUBLISHED) {
+				courses.add(c);
+				enrolledMap.put(c.getCourseId(), enrolled);
+			}
+		}
 
 		long totalCourses = courses.size();
 
-		Map<Integer, Boolean> enrolledMap = new HashMap<>();
-
-		for (Course c : courses) {
-
-			boolean enrolled = enrollmentRepo.existsByStudentStudidAndCourseCourseId(myId, c.getCourseId());
-
-			enrolledMap.put(c.getCourseId(), enrolled);
-		}
-
 		ChatUser chatUser = chatUserRepo.findByRefIdAndType(id, UserType.TEACHER).orElse(null);
 
-		boolean canRateInstructor = enrollmentRepo.findByStudentStudid(myId).stream()
+		boolean canRateInstructor = myEnrollments.stream()
 				.filter(e -> e.getCompletedAt() != null)
-				.anyMatch(e -> e.getCourse().getTeacher().getTeacherId().equals(id));
+				.anyMatch(e -> e.getCourse() != null && e.getCourse().getTeacher() != null
+						&& id.equals(e.getCourse().getTeacher().getTeacherId()));
 
 		boolean instructorFeedbackGiven = feedbackRepo.existsByTeacherTeacherIdAndStudentStudid(id, myId);
 
-		boolean alreadyEnrolled = enrollmentRepo.findByStudentStudid(myId).stream()
-				.anyMatch(e -> e.getCourse().getTeacher().getTeacherId().equals(id));
+		boolean alreadyEnrolled = myEnrollments.stream()
+				.anyMatch(e -> e.getCourse() != null && e.getCourse().getTeacher() != null
+						&& id.equals(e.getCourse().getTeacher().getTeacherId()));
 
 		model.addAttribute("canRateInstructor", canRateInstructor);
 		model.addAttribute("instructorFeedbackGiven", instructorFeedbackGiven);

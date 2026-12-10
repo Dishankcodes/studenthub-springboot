@@ -1,10 +1,8 @@
 package com.example.demo.Controllers;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -16,14 +14,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.example.demo.entity.ChatMessage;
 import com.example.demo.entity.ChatRoom;
 import com.example.demo.entity.ChatUser;
-import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
+import com.example.demo.Service.ChatDirectoryService;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.ChatMessageRepository;
 import com.example.demo.repository.ChatRoomRepository;
 import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.EnrollmentRepository;
-import com.example.demo.repository.StudentRepository;
 import com.example.demo.repository.TeacherRepository;
 
 import jakarta.servlet.http.HttpSession;
@@ -47,16 +44,16 @@ public class TeacherChatController {
 	private TeacherRepository teacherRepo;
 
 	@Autowired
-	private StudentRepository studentRepo;
+	private ChatDirectoryService chatDirectory;
 
 	@GetMapping("/teacher-chat")
 	public String teacherChat(@RequestParam(required = false) Integer userId, Model model, HttpSession session) {
 
-	    Integer teacherId = 1; // replace with session later
-	    Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+	    Integer teacherId = (Integer) session.getAttribute("teacherId");
+	    Teacher teacher = teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
 
 	    if (teacher == null)
-	        return "redirect:/teacher-login";
+	        return "redirect:/teacher-auth";
 
 	    ChatUser me = getOrCreateTeacher(teacherId);
 	    session.setAttribute("chatUserId", me.getId());
@@ -64,18 +61,13 @@ public class TeacherChatController {
 	    List<ChatUser> users = new ArrayList<>();
 
 	    // ================= ✅ 1. ENROLLED STUDENTS =================
+	    List<Integer> studentIds = new ArrayList<>();
 	    for (var e : enrollmentRepo.findByTeacherId(teacherId)) {
-
-	        ChatUser u = chatUserRepo
-	                .findByRefIdAndType(e.getStudent().getStudid(), UserType.STUDENT)
-	                .orElseGet(() -> {
-	                    ChatUser newUser = new ChatUser();
-	                    newUser.setRefId(e.getStudent().getStudid());
-	                    newUser.setType(UserType.STUDENT);
-	                    return chatUserRepo.save(newUser);
-	                });
-
-	        users.add(u);
+	        studentIds.add(e.getStudent().getStudid());
+	    }
+	    Map<Integer, ChatUser> studentUsers = chatDirectory.getOrCreateAll(studentIds, UserType.STUDENT);
+	    for (Integer sid : studentIds) {
+	        users.add(studentUsers.get(sid));
 	    }
 
 	    // ================= ✅ 2. ADMIN =================
@@ -84,7 +76,7 @@ public class TeacherChatController {
 	        users.add(admin);
 
 	    // ================= ✅ 3. ADD CHAT USERS (IMPORTANT FIX) =================
-	    List<ChatRoom> rooms = chatRoomRepo.findByUser1IdOrUser2Id(me.getId(), me.getId());
+	    List<ChatRoom> rooms = chatRoomRepo.findAllForUser(me.getId());
 
 	    for (ChatRoom r : rooms) {
 
@@ -99,38 +91,19 @@ public class TeacherChatController {
 	    users = new ArrayList<>(new java.util.LinkedHashSet<>(users));
 
 	    // ================= ✅ 4. NAME + IMAGE MAP (FIXED ORDER) =================
-	    Map<Integer, String> nameMap = new HashMap<>();
-	    Map<Integer, String> imageMap = new HashMap<>();
+	    ChatDirectoryService.Directory directory = chatDirectory.resolve(users);
+	    Map<Integer, String> nameMap = directory.nameMap();
+	    Map<Integer, String> imageMap = directory.imageMap();
 
+	    // fallbacks for chat users whose student / teacher record no longer exists
 	    for (ChatUser u : users) {
-
+	        if (nameMap.containsKey(u.getId()))
+	            continue;
 	        if (u.getType() == UserType.STUDENT) {
-
-	            Student s = studentRepo.findById(u.getRefId()).orElse(null);
-
-	            if (s != null) {
-	                nameMap.put(u.getId(), s.getFullname());
-	                imageMap.put(u.getId(), s.getProfileImage());
-	            } else {
-	                nameMap.put(u.getId(), "Student");
-	                imageMap.put(u.getId(), "/images/default.jpg");
-	            }
-	        }
-
-	        else if (u.getType() == UserType.TEACHER) {
-
-	            Teacher t = teacherRepo.findById(u.getRefId()).orElse(null);
-
-	            if (t != null) {
-	                nameMap.put(u.getId(), t.getFirstname() + " " + t.getLastname());
-	            } else {
-	                nameMap.put(u.getId(), "Teacher");
-	            }
-	        }
-
-	        else if (u.getType() == UserType.ADMIN) {
-	            nameMap.put(u.getId(), "Support Admin");
-	            imageMap.put(u.getId(), "/images/admin-avatar.png");
+	            nameMap.put(u.getId(), "Student");
+	            imageMap.put(u.getId(), "/images/default.jpg");
+	        } else if (u.getType() == UserType.TEACHER) {
+	            nameMap.put(u.getId(), "Teacher");
 	        }
 	    }
 
@@ -168,65 +141,20 @@ public class TeacherChatController {
 	        messageRepo.saveAll(messages);
 	    }
 
-	    // ================= ✅ 7. UNREAD =================
-	    Map<Integer, Long> unreadMap = new HashMap<>();
-
-	    for (ChatUser u : users) {
-	        Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-	        if (roomOpt.isPresent()) {
-	            long count = messageRepo.countByChatRoomIdAndSeenFalseAndSenderIdNot(
-	                    roomOpt.get().getId(), me.getId());
-	            unreadMap.put(u.getId(), count);
-	        } else {
-	            unreadMap.put(u.getId(), 0L);
-	        }
+	    // safety check
+	    if (userId != null && selectedUser == null) {
+	        return "redirect:/teacher-chat";
 	    }
 
-	    // ================= ✅ 8. LAST MESSAGE =================
-	    Map<Integer, String> lastMessageMap = new HashMap<>();
-	    Map<Integer, String> timeMap = new HashMap<>();
-
-	    for (ChatUser u : users) {
-
-	        Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-	        if (roomOpt.isPresent()) {
-
-	            ChatMessage m = messageRepo
-	                    .findTop1ByChatRoomIdOrderByTimestampDesc(roomOpt.get().getId());
-
-	            if (m != null) {
-	                lastMessageMap.put(u.getId(), m.getContent());
-
-	                timeMap.put(u.getId(),
-	                        m.getTimestamp().toLocalTime().toString().substring(0, 5));
-	            } else {
-	                lastMessageMap.put(u.getId(), "Start chat...");
-	                timeMap.put(u.getId(), "");
-	            }
-
-	        } else {
-	            lastMessageMap.put(u.getId(), "Start chat...");
-	            timeMap.put(u.getId(), "");
-	        }
-	    }
-	    if (userId != null) {
-
-	        selectedUser = chatUserRepo.findById(userId).orElse(null);
-
-	        // safety check
-	        if (selectedUser == null) {
-	            return "redirect:/teacher-chat";
-	        }
-	    }
+	    // ================= ✅ 7. UNREAD + LAST MESSAGE =================
+	    ChatDirectoryService.RoomSummary summary = chatDirectory.summarize(me, users);
 
 	    // ================= ✅ FINAL MODEL =================
 	    model.addAttribute("nameMap", nameMap);
 	    model.addAttribute("imageMap", imageMap);
-	    model.addAttribute("lastMessageMap", lastMessageMap);
-	    model.addAttribute("timeMap", timeMap);
-	    model.addAttribute("unreadMap", unreadMap);
+	    model.addAttribute("lastMessageMap", summary.lastMessageMap());
+	    model.addAttribute("timeMap", summary.timeMap());
+	    model.addAttribute("unreadMap", summary.unreadMap());
 	    model.addAttribute("teacher", teacher);
 	    model.addAttribute("users", users);
 	    model.addAttribute("selectedUser", selectedUser);
@@ -241,12 +169,23 @@ public class TeacherChatController {
 	@PostMapping("/teacher/send")
 	public String sendTeacher(@RequestParam Integer roomId, @RequestParam String content, HttpSession session) {
 
-		Integer senderId = (Integer) session.getAttribute("chatUserId");
+		// derive the sender from the logged-in teacher, not from a loose session value
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		if (teacherId == null)
+			return "redirect:/teacher-auth";
 
-		ChatUser sender = chatUserRepo.findById(senderId).orElse(null);
+		ChatUser sender = getOrCreateTeacher(teacherId);
+		Integer senderId = sender.getId();
 		ChatRoom room = chatRoomRepo.findById(roomId).orElse(null);
 
-		if (sender == null || room == null)
+		if (room == null)
+			return "redirect:/teacher-chat";
+
+		// only participants of the room may post into it
+		if (!senderId.equals(room.getUser1().getId()) && !senderId.equals(room.getUser2().getId()))
+			return "redirect:/teacher-chat";
+
+		if (content == null || content.isBlank())
 			return "redirect:/teacher-chat";
 
 		ChatMessage msg = new ChatMessage();

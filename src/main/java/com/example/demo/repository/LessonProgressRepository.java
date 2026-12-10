@@ -33,4 +33,14 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
 			""")
 	List<Integer> findCompletedLessonIds(@Param("studentId") Integer studentId, @Param("courseId") Integer courseId);
 
+	/** Completion timestamps of a student's lessons since the given moment (for the weekly activity chart). */
+	@Query("""
+			    SELECT lp.completedAt
+			    FROM LessonProgress lp
+			    WHERE lp.student.studid = :studentId
+			    AND lp.completed = true
+			    AND lp.completedAt >= :since
+			""")
+	List<java.time.LocalDateTime> findCompletionTimesSince(@Param("studentId") Integer studentId,
+			@Param("since") java.time.LocalDateTime since);
 }

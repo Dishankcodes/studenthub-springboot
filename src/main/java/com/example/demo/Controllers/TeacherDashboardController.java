@@ -36,16 +36,9 @@ public class TeacherDashboardController {
 	@GetMapping("/teacher-dashboard")
 	public String teacherDashboard(Model model, HttpSession session) {
 
-		// Boolean loggedIn = (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-		// Integer teacherId = (Integer) session.getAttribute("teacherId");
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
 
-		Integer teacherId = 1; // 🔥 REMOVE after testing
-
-		// if (loggedIn == null || !loggedIn || teacherId == null) {
-		// return "redirect:/teacher-auth";
-		// }
-
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Teacher teacher = teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
 		if (teacher == null) {
 			session.invalidate();
 			return "redirect:/teacher-auth";

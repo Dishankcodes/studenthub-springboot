@@ -1,5 +1,6 @@
 package com.example.demo.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,4 +34,14 @@ public interface InstructorFeedbackRepository extends JpaRepository<InstructorFe
 
 	List<InstructorFeedback> findTop5ByTeacherTeacherIdOrderByCreatedAtDesc(Integer teacherId);
 
+	void deleteByStudentStudid(Integer studentId);
+
+	/** [teacherId, avgRating (Double), count (Long)] for the given teachers that have feedback. */
+	@Query("""
+			SELECT f.teacher.teacherId, AVG(f.rating), COUNT(f)
+			FROM InstructorFeedback f
+			WHERE f.teacher.teacherId IN :teacherIds
+			GROUP BY f.teacher.teacherId
+			""")
+	List<Object[]> findRatingStatsByTeacherIds(Collection<Integer> teacherIds);
 }

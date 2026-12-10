@@ -11,4 +11,7 @@ public interface InternshipTestAttemptRepository extends JpaRepository<Internshi
 	InternshipTestAttempt findByStudentStudidAndInternshipId(Integer studentId, Integer internshipId);
 
 	List<InternshipTestAttempt> findByInternship_Id(Integer internshipId);
+
+	// removes the attempts' answers too (cascade on InternshipTestAttempt.answers)
+	void deleteByStudent_Studid(Integer studentId);
 }

@@ -328,11 +328,17 @@
 			clearTimeout(timeout);
 
 			timeout = setTimeout(() => {
-				fetch(`/student-search-ajax?keyword=${input.value}`)
+				fetch(`/student-search-ajax?keyword=${encodeURIComponent(input.value)}`)
 					.then(res => res.json())
 					.then(data => render(data));
 			}, 300);
 		});
+
+		function esc(v) {
+			return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({
+				"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+			})[c]);
+		}
 
 		function render(users) {
 			container.innerHTML = "";
@@ -348,7 +354,7 @@
 				if (u.status === "FOLLOW") {
 					action = `
                         <form method="post" action="/connection/send">
-                            <input type="hidden" name="receiverId" value="${u.id}">
+                            <input type="hidden" name="receiverId" value="${esc(u.id)}">
                             <button class="btn-connect">Connect</button>
                         </form>`;
 				}
@@ -362,16 +368,16 @@
 				}
 
 				if (u.status === "CHAT") {
-					action = `<a href="/student-chat?userId=${u.id}" class="btn-chat">Chat</a>`;
+					action = `<a href="/student-chat?userId=${esc(u.id)}" class="btn-chat">Chat</a>`;
 				}
 
 				container.innerHTML += `
                     <div class="user-card">
-                        <img src="${u.image || '/images/default.jpg'}">
+                        <img src="${esc(u.image || '/images/default.jpg')}">
                         <div style="flex:1;">
                             <div class="user-name">
-                                ${u.name}
-                                <span class="user-type">${u.type}</span>
+                                ${esc(u.name)}
+                                <span class="user-type">${esc(u.type)}</span>
                             </div>
                         </div>
                         ${action}

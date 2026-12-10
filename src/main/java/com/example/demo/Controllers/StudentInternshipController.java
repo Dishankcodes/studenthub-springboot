@@ -1,13 +1,16 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.Service.EmailService;
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.InternshipTest;
 import com.example.demo.entity.InternshipTestAttempt;
@@ -66,6 +70,9 @@ public class StudentInternshipController {
 	@Autowired
 	private EmailService emailService;
 
+	@Autowired
+	private FileStorageService fileStorage;
+
 	@GetMapping("/student-internships")
 	public String studentInternships(Model model, HttpSession session) {
 
@@ -82,7 +89,9 @@ public class StudentInternshipController {
 		Map<Integer, InternshipApplication> appMap = new HashMap<>();
 
 		for (InternshipApplication app : applications) {
-			appMap.put(app.getInternship().getId(), app);
+			if (app.getInternship() != null) {
+				appMap.put(app.getInternship().getId(), app);
+			}
 		}
 
 		model.addAttribute("internships", internships);
@@ -92,15 +101,18 @@ public class StudentInternshipController {
 	}
 
 	@GetMapping("/student-internship-detail")
-	public String internshipDetail(@RequestParam Integer id, Model model, HttpSession session) {
+	public String internshipDetail(@RequestParam(required = false) Integer id, Model model, HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		 Student student = studentRepo.findById(studentId).orElse(null);
-		 
+		if (id == null)
+			return "redirect:/student-internships";
+
+		Student student = studentRepo.findById(studentId).orElse(null);
+
 		Internships internship = internshipRepo.findById(id).orElse(null);
 
 		if (internship == null) {
@@ -108,13 +120,6 @@ public class StudentInternshipController {
 		}
 		InternshipApplication application = applicationRepo.findByStudent_StudidAndInternship_Id(studentId, id)
 				.orElse(null);
-
-		// ✅ SAFE DEBUG
-		if (application != null) {
-			System.out.println("STATUS: " + application.getStatus());
-		} else {
-			System.out.println("NO APPLICATION");
-		}
 
 		InternshipTestAttempt attempt = attemptRepo.findByStudentStudidAndInternshipId(studentId, id);
 
@@ -133,7 +138,7 @@ public class StudentInternshipController {
 	public String applyInternship(@RequestParam Integer internshipId, @RequestParam String fullName,
 			@RequestParam String email, @RequestParam String phone, @RequestParam(required = false) String coverLetter,
 			@RequestParam(required = false) MultipartFile resume, RedirectAttributes redirectAttributes,
-			HttpSession session) throws Exception {
+			HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
@@ -142,8 +147,15 @@ public class StudentInternshipController {
 		}
 
 		Internships internship = internshipRepo.findById(internshipId).orElse(null);
+		if (internship == null) {
+			redirectAttributes.addFlashAttribute("error", "Internship not found.");
+			return "redirect:/student-internships";
+		}
 
 		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null) {
+			return "redirect:/student-login";
+		}
 
 		// already applied
 		if (applicationRepo.existsByStudent_StudidAndInternship_Id(studentId, internshipId)) {
@@ -156,7 +168,8 @@ public class StudentInternshipController {
 
 			List<Integer> completedCourses = enrollmentRepo.findCompletedCourses(studentId);
 
-			if (!completedCourses.contains(internship.getRequiredCourse().getCourseId())) {
+			if (completedCourses == null
+					|| !completedCourses.contains(internship.getRequiredCourse().getCourseId())) {
 				redirectAttributes.addFlashAttribute("error", "Complete required course first.");
 				return "redirect:/student-internship-detail?id=" + internshipId;
 			}
@@ -174,20 +187,16 @@ public class StudentInternshipController {
 		app.setCoverLetter(coverLetter);
 
 		if (resume != null && !resume.isEmpty()) {
-
-			String basePath = System.getProperty("user.dir") + "/uploads/resumes/" + studentId;
-
-			File dir = new File(basePath);
-			if (!dir.exists()) {
-				dir.mkdirs();
+			try {
+				String url = fileStorage.store(resume, "resumes/" + studentId, FileStorageService.Kind.DOCUMENT);
+				app.setResumeUrl(url);
+			} catch (IllegalArgumentException e) {
+				redirectAttributes.addFlashAttribute("error", e.getMessage());
+				return "redirect:/student-internship-detail?id=" + internshipId;
+			} catch (IOException e) {
+				redirectAttributes.addFlashAttribute("error", "Could not upload resume. Please try again.");
+				return "redirect:/student-internship-detail?id=" + internshipId;
 			}
-
-			String fileName = System.currentTimeMillis() + "_" + resume.getOriginalFilename();
-
-			File destination = new File(dir, fileName);
-			resume.transferTo(destination);
-
-			app.setResumeUrl("/uploads/resumes/" + studentId + "/" + fileName);
 		}
 
 		applicationRepo.save(app);
@@ -197,8 +206,42 @@ public class StudentInternshipController {
 		return "redirect:/student-internship-detail?id=" + internshipId;
 	}
 
+	/**
+	 * Statuses from which a student may take the test: ACCEPTED (admin accepted the
+	 * application), TEST_PENDING (already opened the test), or FAILED/TEST_SUBMITTED
+	 * when the admin granted a re-attempt.
+	 */
+	private boolean canTakeTest(InternshipApplication app) {
+		if (app == null || app.getStatus() == null) {
+			return false;
+		}
+		ApplicationStatus st = app.getStatus();
+		if (st == ApplicationStatus.ACCEPTED || st == ApplicationStatus.TEST_PENDING) {
+			return true;
+		}
+		return app.isAllowReattempt() && (st == ApplicationStatus.FAILED || st == ApplicationStatus.TEST_SUBMITTED);
+	}
+
+	private static String sessionKey(Integer internshipId) {
+		return "testQuestions_" + internshipId;
+	}
+
+	/** Reads the question ids that were selected for this student when the test was started. */
+	private static List<Integer> sessionQuestionIds(HttpSession session, Integer internshipId) {
+		List<Integer> ids = new ArrayList<>();
+		Object obj = session.getAttribute(sessionKey(internshipId));
+		if (obj instanceof List<?> list) {
+			for (Object o : list) {
+				if (o instanceof Integer i) {
+					ids.add(i);
+				}
+			}
+		}
+		return ids;
+	}
+
 	@GetMapping("/student/test/start")
-	public String startTest(@RequestParam Integer internshipId, Model model, HttpSession session,
+	public String startTest(@RequestParam(required = false) Integer internshipId, Model model, HttpSession session,
 			RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
@@ -206,45 +249,40 @@ public class StudentInternshipController {
 		if (studentId == null) {
 			return "redirect:/student-login";
 		}
-
-		// 🔒 Prevent reattempt
-		InternshipTestAttempt existing = attemptRepo.findByStudentStudidAndInternshipId(studentId, internshipId);
+		if (internshipId == null) {
+			return "redirect:/student-internships";
+		}
 
 		InternshipApplication app = applicationRepo.findByStudent_StudidAndInternship_Id(studentId, internshipId)
 				.orElse(null);
 
-		// ✅ SET TEST_PENDING WHEN STUDENT STARTS TEST
-		if (app != null && (app.getStatus() == ApplicationStatus.ACCEPTED
-				|| app.getStatus() == ApplicationStatus.TEST_PENDING)) {
-
-			app.setStatus(ApplicationStatus.TEST_PENDING);
-			applicationRepo.save(app);
-		} // 🔒 BLOCK ONLY IF NO REATTEMPT
-		if (existing != null && existing.isSubmitted()) {
-
-			if (app == null || !app.isAllowReattempt()) {
-				ra.addFlashAttribute("msg", "⚠️ You have already attempted this test.");
-				return "redirect:/student-internship-detail?id=" + internshipId + "&msg=submitted";
-			}
-
-			// 🔥 REATTEMPT → DELETE OLD ATTEMPT
-			attemptRepo.delete(existing);
-
-			ra.addFlashAttribute("success", "🔁 You have been granted a re-attempt. Best of luck!");
+		if (!canTakeTest(app)) {
+			ra.addFlashAttribute("error", "🚫 The test is not available for your application.");
+			return "redirect:/student-internship-detail?id=" + internshipId;
 		}
-		// 🔥 GET TEST
+
 		InternshipTest test = testRepo.findByInternshipId(internshipId);
 
-		// ❌ CASE 1: NO TEST
 		if (test == null || !test.isActive()) {
 			ra.addFlashAttribute("error",
 					"🚫 No assessment is available for this internship yet.\nPlease contact your mentor or check later.");
 			return "redirect:/student-internship-detail?id=" + internshipId;
 		}
 
+		// 🔒 Prevent reattempt (unless the admin granted one)
+		InternshipTestAttempt existing = attemptRepo.findByStudentStudidAndInternshipId(studentId, internshipId);
+		if (existing != null && existing.isSubmitted() && !app.isAllowReattempt()) {
+			ra.addFlashAttribute("msg", "⚠️ You have already attempted this test.");
+			return "redirect:/student-internship-detail?id=" + internshipId + "&msg=submitted";
+		}
+
+		if (app.getStatus() == ApplicationStatus.ACCEPTED) {
+			app.setStatus(ApplicationStatus.TEST_PENDING);
+			applicationRepo.save(app);
+		}
+
 		List<QuizQuestion> allQuestions = questionRepo.findByInternshipId(internshipId);
 
-		// ❗ CASE 2: TEST EXISTS BUT NO QUESTIONS
 		if (allQuestions == null || allQuestions.isEmpty()) {
 
 			model.addAttribute("questions", Collections.emptyList());
@@ -254,24 +292,31 @@ public class StudentInternshipController {
 			return "student-test";
 		}
 
-		// 🔐 SESSION CHECK
-		Object obj = session.getAttribute("testQuestions_" + internshipId);
-		List<QuizQuestion> selected = null;
-
-		if (obj instanceof List<?>) {
-			selected = (List<QuizQuestion>) obj;
+		Map<Integer, QuizQuestion> byId = new HashMap<>();
+		for (QuizQuestion q : allQuestions) {
+			byId.put(q.getQuestionId(), q);
 		}
 
-		// 🔁 FIRST TIME GENERATE
-		if (selected == null) {
+		// 🔐 Reuse the subset chosen at first start (stored as ids in the session)
+		List<QuizQuestion> selected = sessionQuestionIds(session, internshipId).stream().map(byId::get)
+				.filter(Objects::nonNull).toList();
 
-			Collections.shuffle(allQuestions);
+		if (selected.isEmpty()) {
+			List<QuizQuestion> shuffled = new ArrayList<>(allQuestions);
+			Collections.shuffle(shuffled);
 
 			int limit = test.getTotalQuestionsToShow();
+			if (limit <= 0 || limit > shuffled.size()) {
+				limit = shuffled.size();
+			}
 
-			selected = allQuestions.stream().limit(limit).toList();
+			selected = new ArrayList<>(shuffled.subList(0, limit));
 
-			session.setAttribute("testQuestions_" + internshipId, selected);
+			List<Integer> ids = new ArrayList<>();
+			for (QuizQuestion q : selected) {
+				ids.add(q.getQuestionId());
+			}
+			session.setAttribute(sessionKey(internshipId), ids);
 		}
 
 		model.addAttribute("questions", selected);
@@ -282,6 +327,7 @@ public class StudentInternshipController {
 	}
 
 	@PostMapping("/student/test/submit")
+	@Transactional
 	public String submitTest(@RequestParam Integer internshipId, @RequestParam Map<String, String> formData,
 			HttpSession session, RedirectAttributes ra) {
 
@@ -297,93 +343,95 @@ public class StudentInternshipController {
 			return "redirect:/student-login";
 		}
 
-		InternshipTestAttempt existing = attemptRepo.findByStudentStudidAndInternshipId(studentId, internshipId);
-
 		InternshipApplication app = applicationRepo.findByStudent_StudidAndInternship_Id(studentId, internshipId)
 				.orElse(null);
 
-		// 🔒 BLOCK ONLY IF NO REATTEMPT
-		if (existing != null && existing.isSubmitted()) {
+		if (!canTakeTest(app)) {
+			ra.addFlashAttribute("error", "🚫 The test is not available for your application.");
+			return "redirect:/student-internship-detail?id=" + internshipId;
+		}
 
-			if (app == null || !app.isAllowReattempt()) {
+		// Only grade the questions that were actually shown when the test started
+		List<Integer> questionIds = sessionQuestionIds(session, internshipId);
+		if (questionIds.isEmpty()) {
+			ra.addFlashAttribute("error", "⚠️ Your test session has expired or the test was already submitted.");
+			return "redirect:/student-internship-detail?id=" + internshipId;
+		}
+
+		InternshipTestAttempt existing = attemptRepo.findByStudentStudidAndInternshipId(studentId, internshipId);
+
+		if (existing != null) {
+			if (existing.isSubmitted() && !app.isAllowReattempt()) {
+				session.removeAttribute(sessionKey(internshipId));
 				ra.addFlashAttribute("msg", "⚠️ You have already attempted this test.");
 				return "redirect:/student-internship-detail?id=" + internshipId;
 			}
-
-			// 🔥 DELETE OLD ATTEMPT
+			// re-attempt granted (or stale unsubmitted attempt) → replace the old one
 			attemptRepo.delete(existing);
-
-			ra.addFlashAttribute("success", "🔁 You have been granted a re-attempt. Best of luck!");
+			attemptRepo.flush();
 		}
 
-		List<QuizQuestion> questions = questionRepo.findByInternshipId(internshipId);
-
-		Collections.shuffle(questions);
+		Map<Integer, QuizQuestion> byId = new HashMap<>();
+		for (QuizQuestion q : questionRepo.findByInternshipId(internshipId)) {
+			byId.put(q.getQuestionId(), q);
+		}
+		List<QuizQuestion> questions = questionIds.stream().map(byId::get).filter(Objects::nonNull).toList();
 
 		int score = 0;
 		int total = 0;
 
-		InternshipTest test = testRepo.findByInternshipId(internshipId);
-
-		// 🔥 CREATE ATTEMPT
 		InternshipTestAttempt attempt = new InternshipTestAttempt();
 		attempt.setStudent(student);
-		attempt.setInternship(internshipRepo.findById(internshipId).orElse(null));
+		attempt.setInternship(app.getInternship());
+		attempt.setApplicationId(app.getId());
 		attempt.setSubmitted(false);
 		attempt.setPassed(false); // ❗ wait for admin
 
 		attempt = attemptRepo.save(attempt);
 
-		// 🔥 LOOP QUESTIONS
+		List<TestAnswer> answers = new java.util.ArrayList<>();
 		for (QuizQuestion q : questions) {
 
-			total += q.getMarks();
+			int marks = q.getMarks() != null ? q.getMarks() : 0;
+			total += marks;
 
-			String key = "q_" + q.getQuestionId();
-			String value = formData.get(key);
+			String value = formData.get("q_" + q.getQuestionId());
 
 			TestAnswer ans = new TestAnswer();
 			ans.setAttempt(attempt);
 			ans.setQuestion(q);
 
-			// ✅ MCQ AUTO CHECK
 			if (q.getQuestionFormat() == QuestionFormat.MCQ) {
 
 				ans.setSelectedOption(value);
 
 				if (value != null && value.equals(q.getCorrectOption())) {
-					score += q.getMarks();
+					score += marks;
 					ans.setIsCorrect(true);
-					ans.setAwardedMarks(q.getMarks());
+					ans.setAwardedMarks(marks);
 				} else {
 					ans.setIsCorrect(false);
 					ans.setAwardedMarks(0);
 				}
 
 			} else {
-				// ❗ TEXT / CODE → MANUAL CHECK
+				// TEXT / CODE → manual check by admin
 				ans.setAnswerText(value);
 				ans.setIsCorrect(null);
 				ans.setAwardedMarks(0);
 			}
 
-			answerRepo.save(ans);
+			answers.add(ans);
+		}
+		if (!answers.isEmpty()) {
+			answerRepo.saveAll(answers);
 		}
 
-		double percentage = (score * 100.0) / total;
+		double percentage = total > 0 ? (score * 100.0) / total : 0.0;
 
-		// ❌ REMOVE AUTO PASS LOGIC
-		boolean passed = false; // 🔥 IMPORTANT
-
-		if (app != null) {
-
-			app.setAllowReattempt(false);
-
-			app.setStatus(ApplicationStatus.TEST_SUBMITTED);
-
-			emailService.sendTestSubmittedMail(app.getEmail(), app.getFullName(), app.getInternship().getTitle());
-			applicationRepo.save(app);
-		}
+		app.setAllowReattempt(false);
+		app.setStatus(ApplicationStatus.TEST_SUBMITTED);
+		applicationRepo.save(app);
 
 		attempt.setScore(score); // only MCQ score
 		attempt.setTotalMarks(total);
@@ -393,10 +441,15 @@ public class StudentInternshipController {
 
 		attemptRepo.save(attempt);
 
-		// 🎯 MESSAGE
-		ra.addFlashAttribute("success", "✅ Test submitted! Awaiting admin evaluation.");
+		session.removeAttribute(sessionKey(internshipId));
 
-		session.removeAttribute("testQuestions_" + internshipId);
+		try {
+			emailService.sendTestSubmittedMail(app.getEmail(), app.getFullName(), app.getInternship().getTitle());
+		} catch (Exception e) {
+			// a mail failure must not undo the submission
+		}
+
+		ra.addFlashAttribute("success", "✅ Test submitted! Awaiting admin evaluation.");
 
 		return "redirect:/student-internship-detail?id=" + internshipId;
 	}

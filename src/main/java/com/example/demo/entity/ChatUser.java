@@ -11,9 +11,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "chat_user")
+@Table(name = "chat_user", uniqueConstraints = @UniqueConstraint(name = "uk_chat_user_ref_type", columnNames = { "ref_id", "type" }))
 public class ChatUser {
 
 	@Id

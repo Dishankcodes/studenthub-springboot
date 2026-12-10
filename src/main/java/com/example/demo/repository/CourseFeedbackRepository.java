@@ -1,5 +1,6 @@
 package com.example.demo.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,4 +31,22 @@ public interface CourseFeedbackRepository extends JpaRepository<CourseFeedback, 
 			    ORDER BY f.createdAt DESC
 			""")
 	List<CourseFeedback> findByTeacherId(Integer teacherId);
+
+	void deleteByStudentStudid(Integer studentId);
+
+	/** [courseId, avgRating (Double), count (Long)] for the given courses that have feedback. */
+	@Query("""
+			    SELECT f.course.courseId, AVG(f.rating), COUNT(f)
+			    FROM CourseFeedback f
+			    WHERE f.course.courseId IN :courseIds
+			    GROUP BY f.course.courseId
+			""")
+	List<Object[]> findRatingStatsByCourseIds(Collection<Integer> courseIds);
+
+	@Query("""
+			    SELECT DISTINCT f.course.courseId
+			    FROM CourseFeedback f
+			    WHERE f.student.studid = :studentId
+			""")
+	List<Integer> findReviewedCourseIds(Integer studentId);
 }

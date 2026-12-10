@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -89,25 +92,34 @@ public class StudentCourseController {
 		Map<Integer, Double> avgRatings = new HashMap<>();
 		Map<Integer, Long> reviewCounts = new HashMap<>();
 
-		for (Course course : courses) {
-			Integer courseId = course.getCourseId();
-
-			double avg = feedbackRepo.findAverageRating(courseId);
-			long count = feedbackRepo.countByCourseCourseId(courseId);
-
-			avgRatings.put(courseId, avg);
-			reviewCounts.put(courseId, count);
-		}
-
 		Map<Integer, Double> instructorAvgRating = new HashMap<>();
 		Map<Integer, Long> instructorRatingCount = new HashMap<>();
 
-		for (Course course : courses) {
-			Integer teacherId = course.getTeacher().getTeacherId();
+		if (!courses.isEmpty()) {
+			List<Integer> courseIds = courses.stream().map(Course::getCourseId).toList();
+			for (Object[] row : feedbackRepo.findRatingStatsByCourseIds(courseIds)) {
+				Integer courseId = (Integer) row[0];
+				avgRatings.put(courseId, row[1] != null ? ((Number) row[1]).doubleValue() : 0.0);
+				reviewCounts.put(courseId, ((Number) row[2]).longValue());
+			}
 
-			instructorAvgRating.putIfAbsent(teacherId, instructorFeedbackRepo.getAverageRating(teacherId));
+			java.util.Set<Integer> teacherIds = new java.util.HashSet<>();
+			for (Course course : courses) {
+				teacherIds.add(course.getTeacher().getTeacherId());
+			}
+			for (Object[] row : instructorFeedbackRepo.findRatingStatsByTeacherIds(teacherIds)) {
+				Integer teacherId = (Integer) row[0];
+				instructorAvgRating.put(teacherId, row[1] != null ? ((Number) row[1]).doubleValue() : 0.0);
+				instructorRatingCount.put(teacherId, ((Number) row[2]).longValue());
+			}
 
-			instructorRatingCount.putIfAbsent(teacherId, instructorFeedbackRepo.getTotalRatings(teacherId));
+			for (Course course : courses) {
+				avgRatings.putIfAbsent(course.getCourseId(), 0.0);
+				reviewCounts.putIfAbsent(course.getCourseId(), 0L);
+				Integer teacherId = course.getTeacher().getTeacherId();
+				instructorAvgRating.putIfAbsent(teacherId, 0.0);
+				instructorRatingCount.putIfAbsent(teacherId, 0L);
+			}
 		}
 
 		model.addAttribute("instructorAvgRating", instructorAvgRating);
@@ -120,7 +132,10 @@ public class StudentCourseController {
 	}
 
 	@GetMapping("/student-course-details")
-	public String viewCourse(@RequestParam Integer courseId, Model model, HttpSession session) {
+	public String viewCourse(@RequestParam(required = false) Integer courseId, Model model, HttpSession session) {
+		if (courseId == null) {
+			return "redirect:/student-course";
+		}
 		Course course = courseRepo.findPublishedCourseForStudent(courseId, CourseStatus.PUBLISHED);
 
 		if (course == null) {
@@ -195,7 +210,10 @@ public class StudentCourseController {
 			return "redirect:/student-login";
 		}
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null) {
+			return "redirect:/student-login";
+		}
 
 		Optional<Enrollment> existingOpt = enrollmentRepo.findByStudentStudidAndCourseCourseId(studentId, courseId);
 
@@ -211,20 +229,52 @@ public class StudentCourseController {
 				ra.addFlashAttribute("error", "You are blocked from this course");
 				return "redirect:/student-course-details?courseId=" + courseId;
 			}
-		}
-		boolean enrolled = enrollmentRepo.existsByStudentStudidAndCourseCourseId(studentId, courseId);
 
-		if (!enrolled) {
-			Enrollment e = new Enrollment();
-			e.setStudent(student);
-			e.setCourse(courseRepo.findById(courseId).orElseThrow());
+			// already enrolled -> just continue learning
+			return "redirect:/student-course-player/" + courseId;
+		}
+
+		Course course = courseRepo.findById(courseId).orElse(null);
+		if (course == null || course.getStatus() != CourseStatus.PUBLISHED) {
+			ra.addFlashAttribute("error", "This course is not available for enrollment");
+			return "redirect:/student-course";
+		}
+
+		// TODO: paid courses currently enroll directly (no payment gateway yet). Add a real
+		// payment step here before creating the enrollment when course.getType() == CourseType.paid.
+
+		Enrollment e = new Enrollment();
+		e.setStudent(student);
+		e.setCourse(course);
+		try {
 			enrollmentRepo.save(e);
+		} catch (DataIntegrityViolationException ex) {
+			// concurrent double-click: the other request already created the enrollment
 		}
 
 		ra.addFlashAttribute("success", "Enrolled successfully!");
 
-		// ✅ ALWAYS GO TO LEARNING PAGE
 		return "redirect:/student-course-player/" + courseId;
+	}
+
+	/** Enrollment exists and is not suspended/blocked. */
+	private boolean hasActiveEnrollment(Integer studentId, Integer courseId) {
+		return enrollmentRepo.findByStudentStudidAndCourseCourseId(studentId, courseId)
+				.map(en -> en.getStatus() == null || en.getStatus() == EnrollmentStatus.ACTIVE).orElse(false);
+	}
+
+	/** Pass mark for lesson quizzes, in percent. */
+	private static final int QUIZ_PASS_PERCENT = 50;
+
+	private void markLessonCompleted(Student student, Lesson lesson) {
+		if (!lessonProgressRepo.existsByStudentStudidAndLessonLessonId(student.getStudid(), lesson.getLessonId())) {
+			LessonProgress lp = new LessonProgress();
+			lp.setStudent(student);
+			lp.setLesson(lesson);
+			lp.setCompleted(true);
+			lp.setCompletedAt(LocalDateTime.now());
+			lessonProgressRepo.save(lp);
+		}
 	}
 
 	@GetMapping("/student-course-player/{courseId}")
@@ -235,14 +285,15 @@ public class StudentCourseController {
 			return "redirect:/student-login";
 		}
 
-		// 🔒 enrollment check
-		boolean enrolled = enrollmentRepo.existsByStudentStudidAndCourseCourseId(studentId, courseId);
-
-		if (!enrolled) {
+		// 🔒 enrollment check (suspended / blocked enrollments cannot open the player)
+		if (!hasActiveEnrollment(studentId, courseId)) {
 			return "redirect:/student-course-details?courseId=" + courseId;
 		}
 
-		Course course = courseRepo.findById(courseId).orElseThrow();
+		Course course = courseRepo.findById(courseId).orElse(null);
+		if (course == null) {
+			return "redirect:/student-learning";
+		}
 
 		// 🔍 resolve current lesson
 		Lesson currentLesson = (lessonId != null)
@@ -272,7 +323,9 @@ public class StudentCourseController {
 
 		// 🧠 quiz questions
 		if (currentLesson.getType() == LessonType.QUIZ) {
-			model.addAttribute("questions", quizQuestionRepo.findByQuiz(currentLesson.getQuiz()));
+			model.addAttribute("questions", currentLesson.getQuiz() != null
+					? quizQuestionRepo.findByQuizQuizIdOrderByPosition(currentLesson.getQuiz().getQuizId())
+					: List.of());
 		}
 
 		if (totalLessons > 0 && completedLessons == totalLessons) {
@@ -301,68 +354,106 @@ public class StudentCourseController {
 
 	@PostMapping("/student/lesson/complete")
 	@ResponseBody
-	public String completeLesson(@RequestParam Integer lessonId, HttpSession session) {
-		Integer studentId = (Integer) session.getAttribute("studentId");
-
-		if (studentId == null) {
-			return "redirect:/student-login";
-		}
-		Student student = studentRepo.findById(studentId).orElseThrow();
-
-		if (!lessonProgressRepo.existsByStudentStudidAndLessonLessonId(studentId, lessonId)) {
-
-			LessonProgress lp = new LessonProgress();
-			lp.setStudent(student);
-			lp.setLesson(lessonRepo.findById(lessonId).orElseThrow());
-			lp.setCompleted(true);
-			lp.setCompletedAt(LocalDateTime.now());
-
-			lessonProgressRepo.save(lp);
-		}
-
-		return "ok";
-	}
-
-	@PostMapping("/student/quiz/submit")
-	public String submitQuiz(@RequestParam Integer lessonId, @RequestParam Map<String, String> answers,
+	public ResponseEntity<String> completeLesson(@RequestParam(required = false) Integer lessonId,
 			HttpSession session) {
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null) {
-			return "redirect:/student-login";
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in again");
+		}
+		if (lessonId == null) {
+			return ResponseEntity.badRequest().body("Missing lesson");
 		}
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		Lesson lesson = lessonRepo.findById(lessonId).orElse(null);
 
-		Lesson lesson = lessonRepo.findById(lessonId).orElseThrow();
+		if (student == null) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Please log in again");
+		}
+		if (lesson == null || lesson.getModule() == null || lesson.getModule().getCourse() == null) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Lesson not found");
+		}
+
+		if (!hasActiveEnrollment(studentId, lesson.getModule().getCourse().getCourseId())) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You are not enrolled in this course");
+		}
+
+		// quizzes are completed by passing them, not by this button
+		if (lesson.getType() == LessonType.QUIZ && lesson.getQuiz() != null
+				&& quizQuestionRepo.countByQuizQuizId(lesson.getQuiz().getQuizId()) > 0) {
+			return ResponseEntity.status(HttpStatus.CONFLICT).body("Submit the quiz to complete this lesson");
+		}
+
+		markLessonCompleted(student, lesson);
+
+		return ResponseEntity.ok("ok");
+	}
+
+	@PostMapping("/student/quiz/submit")
+	public String submitQuiz(@RequestParam(required = false) Integer lessonId,
+			@RequestParam Map<String, String> answers, HttpSession session, RedirectAttributes ra) {
+		Integer studentId = (Integer) session.getAttribute("studentId");
+
+		if (studentId == null) {
+			return "redirect:/student-login";
+		}
+		if (lessonId == null) {
+			return "redirect:/student-learning";
+		}
+
+		Student student = studentRepo.findById(studentId).orElse(null);
+		Lesson lesson = lessonRepo.findById(lessonId).orElse(null);
+
+		if (student == null) {
+			return "redirect:/student-login";
+		}
+		if (lesson == null || lesson.getModule() == null || lesson.getModule().getCourse() == null) {
+			return "redirect:/student-learning";
+		}
+
+		Integer courseId = lesson.getModule().getCourse().getCourseId();
+		String back = "redirect:/student-course-player/" + courseId + "?lessonId=" + lessonId;
+
+		if (!hasActiveEnrollment(studentId, courseId)) {
+			return "redirect:/student-course-details?courseId=" + courseId;
+		}
+
 		Quiz quiz = lesson.getQuiz();
+		List<QuizQuestion> questions = quiz != null
+				? quizQuestionRepo.findByQuizQuizIdOrderByPosition(quiz.getQuizId())
+				: List.of();
 
-		int score = 0;
+		if (questions.isEmpty()) {
+			// nothing to answer -> treat as completed
+			markLessonCompleted(student, lesson);
+			return back;
+		}
 
-		List<QuizQuestion> questions = quizQuestionRepo.findByQuiz(quiz);
-
+		int correct = 0;
 		for (QuizQuestion q : questions) {
 			String given = answers.get("q_" + q.getQuestionId());
-			if (q.getCorrectOption().equals(given)) {
-				score++;
+			if (given != null && q.getCorrectOption() != null
+					&& q.getCorrectOption().trim().equalsIgnoreCase(given.trim())) {
+				correct++;
 			}
 		}
 
-		// 🔥 Save progress
-		if (!lessonProgressRepo.existsByStudentStudidAndLessonLessonId(studentId, lesson.getLessonId())) {
+		int total = questions.size();
+		int percent = (int) Math.round(correct * 100.0 / total);
+		boolean passed = percent >= QUIZ_PASS_PERCENT;
 
-			LessonProgress lp = new LessonProgress();
-			lp.setStudent(student);
-			lp.setLesson(lesson);
-			lp.setCompleted(true);
-			lp.setCompletedAt(LocalDateTime.now());
-
-			lessonProgressRepo.save(lp);
+		ra.addFlashAttribute("quizPassed", passed);
+		if (passed) {
+			markLessonCompleted(student, lesson);
+			ra.addFlashAttribute("quizMessage",
+					"You scored " + correct + "/" + total + " (" + percent + "%). Quiz passed - lesson completed!");
+		} else {
+			ra.addFlashAttribute("quizMessage", "You scored " + correct + "/" + total + " (" + percent
+					+ "%). You need at least " + QUIZ_PASS_PERCENT + "% to pass. Please try again.");
 		}
 
-		// 🔁 Redirect back to course
-		return "redirect:/student-course-player/" + lesson.getModule().getCourse().getCourseId() + "?lessonId="
-				+ lessonId;
+		return back;
 	}
 
 }

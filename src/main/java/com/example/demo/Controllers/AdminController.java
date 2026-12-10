@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.entity.ChatRoom;
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Course;
 import com.example.demo.entity.CourseCertificate;
@@ -27,13 +29,18 @@ import com.example.demo.enums.CourseStatus;
 import com.example.demo.enums.TeacherStatus;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.ApplicationRepository;
+import com.example.demo.repository.ChatMessageRepository;
+import com.example.demo.repository.ChatRoomRepository;
 import com.example.demo.repository.ChatUserRepository;
+import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.CourseCertificateRepository;
 import com.example.demo.repository.CourseFeedbackRepository;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
 import com.example.demo.repository.InstructorFeedbackRepository;
+import com.example.demo.repository.InternshipCertificateRepository;
 import com.example.demo.repository.InternshipRepository;
+import com.example.demo.repository.InternshipTestAttemptRepository;
 import com.example.demo.repository.StudentRepository;
 import com.example.demo.repository.TeacherProfileRepo;
 import com.example.demo.repository.TeacherRepository;
@@ -75,6 +82,21 @@ public class AdminController {
 
 	@Autowired
 	private CourseFeedbackRepository feedbackRepo;
+
+	@Autowired
+	private InternshipTestAttemptRepository attemptRepo;
+
+	@Autowired
+	private InternshipCertificateRepository internshipCertRepo;
+
+	@Autowired
+	private ChatRoomRepository chatRoomRepo;
+
+	@Autowired
+	private ChatMessageRepository chatMessageRepo;
+
+	@Autowired
+	private ConnectionRepository connectionRepo;
 
 	@GetMapping("/admin-dashboard")
 	public String admin_dashboard(HttpSession session, Model model) {
@@ -123,13 +145,43 @@ public class AdminController {
 	}
 
 	@PostMapping("/admin-student/delete/{studId}")
+	@Transactional
 	public String deleteStudent(@PathVariable Integer studId, RedirectAttributes ra, HttpSession session) {
 
 		if (session.getAttribute("adminEmail") == null) {
 			return "redirect:/admin-login";
 		}
 
-		studentRepo.deleteById(studId);
+		Student student = studentRepo.findById(studId).orElse(null);
+		if (student == null) {
+			ra.addFlashAttribute("error", "Student not found");
+			return "redirect:/manage-students";
+		}
+
+		// Remove every row that references the student (FKs), children before parents.
+		attemptRepo.deleteByStudent_Studid(studId); // cascades to the attempts' test answers
+		internshipCertRepo.deleteByStudentStudid(studId);
+		applicationRepo.deleteByStudent_Studid(studId);
+		certificateRepo.deleteByStudentStudid(studId);
+		feedbackRepo.deleteByStudentStudid(studId);
+		instructorFeedbackRepo.deleteByStudentStudid(studId);
+
+		// Chat identity of the student: messages -> rooms -> connections -> chat user
+		ChatUser chatUser = chatUserRepo.findByRefIdAndType(studId, UserType.STUDENT).orElse(null);
+		if (chatUser != null) {
+			Integer chatUserId = chatUser.getId();
+			List<ChatRoom> rooms = chatRoomRepo.findByUser1IdOrUser2Id(chatUserId, chatUserId);
+			for (ChatRoom room : rooms) {
+				chatMessageRepo.deleteByChatRoom_Id(room.getId());
+			}
+			chatMessageRepo.deleteBySender_Id(chatUserId);
+			chatRoomRepo.deleteAll(rooms);
+			connectionRepo.deleteBySender_IdOrReceiver_Id(chatUserId, chatUserId);
+			chatUserRepo.delete(chatUser);
+		}
+
+		// enrollments and lesson progress are removed by cascade from Student
+		studentRepo.delete(student);
 
 		ra.addFlashAttribute("success", "✅ Student deleted permanently");
 
@@ -258,8 +310,8 @@ public class AdminController {
 		Student student = studentRepo.findById(id).orElse(null);
 
 		if (student == null) {
-			model.addAttribute("error", "Student not found");
-			return "admin-student-dashboard";
+			// the dashboard template needs a student; go back to the list instead of crashing
+			return "redirect:/manage-students";
 		}
 
 		

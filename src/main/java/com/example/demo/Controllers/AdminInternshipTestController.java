@@ -2,8 +2,13 @@ package com.example.demo.Controllers;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -28,6 +33,8 @@ import com.example.demo.repository.TestAnswerRepository;
 @Controller
 public class AdminInternshipTestController {
 
+	private static final Logger log = LoggerFactory.getLogger(AdminInternshipTestController.class);
+
 	@Autowired
 	private InternshipRepository internshipRepo;
 
@@ -49,6 +56,9 @@ public class AdminInternshipTestController {
 	
 	@Autowired
 	private EmailService emailService;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	
 	@GetMapping("/admin-internship-test")
@@ -74,6 +84,7 @@ public class AdminInternshipTestController {
 	    return "admin-internship-test";
 	}
 	@PostMapping("/admin/enable-test")
+	@Transactional
 	public String enableTest(@RequestParam Integer internshipId,
 	                         RedirectAttributes ra) {
 
@@ -105,6 +116,7 @@ public class AdminInternshipTestController {
 	}
 
 	@PostMapping("/admin-internship-test/bulk-save")
+	@Transactional
 	public String bulkSave(@RequestParam Integer internshipId,
 			@RequestParam(required = false) List<String> questionText,
 			@RequestParam(required = false) List<String> format, @RequestParam(required = false) List<String> optionA,
@@ -126,6 +138,7 @@ public class AdminInternshipTestController {
 		int position = questionRepo.findByInternshipId(internshipId).size() + 1;
 
 		int mcqIndex = 0;
+		List<QuizQuestion> toSave = new java.util.ArrayList<>();
 
 		for (int i = 0; i < questionText.size(); i++) {
 
@@ -143,7 +156,7 @@ public class AdminInternshipTestController {
 			q.setPosition(position++);
 			q.setType(QuizQuestionType.INTERNSHIP);
 
-			String type = format.get(i);
+			String type = getSafe(format, i);
 
 			if ("MCQ".equals(type)) {
 
@@ -167,7 +180,11 @@ public class AdminInternshipTestController {
 				q.setQuestionFormat(QuestionFormat.CODE);
 			}
 
-			questionRepo.save(q);
+			toSave.add(q);
+		}
+
+		if (!toSave.isEmpty()) {
+			questionRepo.saveAll(toSave);
 		}
 
 		ra.addFlashAttribute("msg", "Questions Saved Successfully ✅");
@@ -241,9 +258,21 @@ public class AdminInternshipTestController {
 		return "redirect:/admin-internship-test?internshipId=" + internshipId;
 	}
 
-	@GetMapping("/admin-internship-test/delete")
+	@PostMapping("/admin-internship-test/delete")
 	public String deleteQuestion(@RequestParam Integer questionId, @RequestParam Integer internshipId,
 			RedirectAttributes ra) {
+
+		if (!questionRepo.existsById(questionId)) {
+			ra.addFlashAttribute("error", "Question not found ❌");
+			return "redirect:/admin-internship-test?internshipId=" + internshipId;
+		}
+
+		// Students' submitted answers reference this question: deleting it would break their results
+		if (answerRepo.existsByQuestion_QuestionId(questionId)) {
+			ra.addFlashAttribute("error",
+					"This question has already been answered by students and cannot be deleted ❌");
+			return "redirect:/admin-internship-test?internshipId=" + internshipId;
+		}
 
 		questionRepo.deleteById(questionId);
 
@@ -352,7 +381,7 @@ public class AdminInternshipTestController {
 
 	    InternshipTestAttempt attempt = attemptRepo.findById(attemptId).orElse(null);
 
-	    if (attempt == null) return "redirect:/admin-test-results";
+	    if (attempt == null) return "redirect:/manage-internships";
 
 	    List<TestAnswer> answers = answerRepo.findByAttempt_Id(attemptId);
 
@@ -372,84 +401,91 @@ public class AdminInternshipTestController {
 
 	    TestAnswer ans = answerRepo.findById(answerId).orElse(null);
 
-	    if (ans != null) {
-	        ans.setIsCorrect(correct);
-
-	        if (correct) {
-	            ans.setAwardedMarks(ans.getQuestion().getMarks());
-	        } else {
-	            ans.setAwardedMarks(0);
-	        }
-
-	        answerRepo.save(ans);
+	    if (ans == null || ans.getAttempt() == null) {
+	        return "redirect:/manage-internships";
 	    }
+
+	    ans.setIsCorrect(correct);
+
+	    if (Boolean.TRUE.equals(correct) && ans.getQuestion() != null) {
+	        ans.setAwardedMarks(ans.getQuestion().getMarks());
+	    } else {
+	        ans.setAwardedMarks(0);
+	    }
+
+	    answerRepo.save(ans);
 
 	    return "redirect:/admin-evaluate-test?attemptId=" + ans.getAttempt().getId();
 	}
 	@PostMapping("/admin-finalize-score")
-	public String finalizeScore(@RequestParam Integer attemptId,RedirectAttributes ra) {
+	public String finalizeScore(@RequestParam Integer attemptId, RedirectAttributes ra) {
 
 	    InternshipTestAttempt attempt = attemptRepo.findById(attemptId).orElse(null);
 
-	    List<TestAnswer> answers = answerRepo.findByAttempt_Id(attemptId);
-
-	    int total = 0;
-	    int score = 0;
-
-	    
-	    
-	    for (TestAnswer a : answers) {
-
-	        total += a.getQuestion().getMarks();
-
-	        if (a.getAwardedMarks() != null) {
-	            score += a.getAwardedMarks();
-	        }
+	    if (attempt == null || attempt.getInternship() == null) {
+	        ra.addFlashAttribute("error", "Test attempt not found");
+	        return "redirect:/manage-internships";
 	    }
 
-	    if (total == 0) total = 1;
-	    
-	    double percentage = (score * 100.0) / total;
+	    Integer internshipId = attempt.getInternship().getId();
+	    InternshipTest test = testRepo.findByInternshipId(internshipId);
 
-	    attempt.setScore(score);
-	    attempt.setTotalMarks(total);
-	    attempt.setPercentage(percentage);
+	    if (test == null) {
+	        ra.addFlashAttribute("error", "Test not found for this internship");
+	        return "redirect:/admin-test-results?internshipId=" + internshipId;
+	    }
 
-	    InternshipTest test = testRepo.findByInternshipId(attempt.getInternship().getId());
+	    // all DB writes in one transaction; mails are sent only after it committed
+	    InternshipApplication app = new TransactionTemplate(transactionManager).execute(status -> {
 
-	    boolean passed = percentage >= test.getPassingMarks();
-	    attempt.setPassed(passed);
+	        List<TestAnswer> answers = answerRepo.findByAttempt_Id(attemptId);
 
-	    attemptRepo.save(attempt);
+	        int total = 0;
+	        int score = 0;
 
-	
-	    InternshipApplication app = applicationRepo
-	            .findByStudent_StudidAndInternship_Id(
-	                    attempt.getStudent().getStudid(),
-	                    attempt.getInternship().getId())
-	            .orElse(null);
+	        for (TestAnswer a : answers) {
+	            if (a.getQuestion() != null && a.getQuestion().getMarks() != null) {
+	                total += a.getQuestion().getMarks();
+	            }
+	            if (a.getAwardedMarks() != null) {
+	                score += a.getAwardedMarks();
+	            }
+	        }
+
+	        if (total == 0) total = 1;
+
+	        double percentage = (score * 100.0) / total;
+
+	        attempt.setScore(score);
+	        attempt.setTotalMarks(total);
+	        attempt.setPercentage(percentage);
+	        attempt.setPassed(percentage >= test.getPassingMarks());
+
+	        attemptRepo.save(attempt);
+
+	        InternshipApplication application = applicationRepo
+	                .findByStudent_StudidAndInternship_Id(attempt.getStudent().getStudid(), internshipId)
+	                .orElse(null);
+
+	        if (application != null) {
+	            application.setStatus(attempt.isPassed() ? ApplicationStatus.PASSED : ApplicationStatus.FAILED);
+	            applicationRepo.save(application);
+	        }
+	        return application;
+	    });
 
 	    if (app != null) {
-
-	    	if (passed) {
-	    	    app.setStatus(ApplicationStatus.PASSED);
-	    	    emailService.sendTestPassedMail(
-	    	        app.getEmail(),
-	    	        app.getFullName(),
-	    	        app.getInternship().getTitle()
-	    	    );
-	    	} else {
-	    	    app.setStatus(ApplicationStatus.FAILED);
-	    	    emailService.sendTestFailedMail(
-	    	        app.getEmail(),
-	    	        app.getFullName(),
-	    	        app.getInternship().getTitle()
-	    	    );
-	    	}
-
-	        applicationRepo.save(app);
+	        try {
+	            if (attempt.isPassed()) {
+	                emailService.sendTestPassedMail(app.getEmail(), app.getFullName(), app.getInternship().getTitle());
+	            } else {
+	                emailService.sendTestFailedMail(app.getEmail(), app.getFullName(), app.getInternship().getTitle());
+	            }
+	        } catch (RuntimeException e) {
+	            log.warn("Result mail failed for application {}: {}", app.getId(), e.getMessage());
+	        }
 	        ra.addFlashAttribute("msg", "Evaluation completed successfully");
 	    }
-	    return "redirect:/admin-test-results?internshipId=" + attempt.getInternship().getId();
+	    return "redirect:/admin-test-results?internshipId=" + internshipId;
 	}
 }

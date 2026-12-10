@@ -1,8 +1,12 @@
 package com.example.demo.Controllers;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.entity.Announcement;
 import com.example.demo.entity.ChatUser;
@@ -21,6 +26,7 @@ import com.example.demo.entity.CourseCertificate;
 import com.example.demo.entity.CourseFeedback;
 import com.example.demo.entity.Enrollment;
 import com.example.demo.entity.InstructorFeedback;
+import com.example.demo.entity.Student;
 import com.example.demo.entity.Teacher;
 import com.example.demo.entity.TeacherNotes;
 import com.example.demo.enums.ConnectionStatus;
@@ -124,10 +130,21 @@ public class StudentController {
 		int inProgressCount = inProgressCourses.size();
 
 		// ===== WEEKLY ACTIVITY ====
-		List<Long> weeklyActivity = lessonProgressRepo.getWeeklyActivity(studentId);
-
-		if (weeklyActivity == null || weeklyActivity.size() != 7) {
-			weeklyActivity = List.of(0L, 0L, 0L, 0L, 0L, 0L, 0L);
+		// last 7 days (oldest first, today last); days without activity show 0
+		LocalDate today = LocalDate.now();
+		LocalDate firstDay = today.minusDays(6);
+		Map<LocalDate, Long> perDay = new HashMap<>();
+		for (LocalDateTime t : lessonProgressRepo.findCompletionTimesSince(studentId, firstDay.atStartOfDay())) {
+			if (t != null) {
+				perDay.merge(t.toLocalDate(), 1L, Long::sum);
+			}
+		}
+		List<Long> weeklyActivity = new ArrayList<>();
+		List<String> weeklyLabels = new ArrayList<>();
+		for (int d = 0; d < 7; d++) {
+			LocalDate day = firstDay.plusDays(d);
+			weeklyActivity.add(perDay.getOrDefault(day, 0L));
+			weeklyLabels.add(day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
 		}
 
 		
@@ -166,6 +183,7 @@ public class StudentController {
 		model.addAttribute("certificates", certificates);
 
 		model.addAttribute("weeklyActivity", weeklyActivity);
+		model.addAttribute("weeklyLabels", weeklyLabels);
 
 		return "student-dashboard";
 	}
@@ -188,12 +206,13 @@ public class StudentController {
 
 		Map<Integer, Boolean> courseFeedbackMap = new HashMap<>();
 
-		for (Course course : completedCourses) {
+		if (!completedCourses.isEmpty()) {
+			java.util.Set<Integer> reviewedCourseIds = new java.util.HashSet<>(
+					feedbackRepo.findReviewedCourseIds(studentId));
 
-			boolean feedbackGiven = feedbackRepo.existsByCourseCourseIdAndStudentStudid(course.getCourseId(),
-					studentId);
-
-			courseFeedbackMap.put(course.getCourseId(), feedbackGiven);
+			for (Course course : completedCourses) {
+				courseFeedbackMap.put(course.getCourseId(), reviewedCourseIds.contains(course.getCourseId()));
+			}
 		}
 
 		List<Course> recommendedCourses = courseRepo.findByStatus(CourseStatus.PUBLISHED);
@@ -276,7 +295,9 @@ public class StudentController {
 		if (!enrolled)
 			return "redirect:/student-course-details?courseId=" + courseId;
 
-		Course course = courseRepo.findById(courseId).orElseThrow();
+		Course course = courseRepo.findById(courseId).orElse(null);
+		if (course == null || course.getTeacher() == null)
+			return "redirect:/student-feedback";
 
 		Teacher teacher = course.getTeacher();
 
@@ -299,20 +320,38 @@ public class StudentController {
 	}
 
 	@PostMapping("/student-feedback/{courseId}")
-	public String submitFeedback(@PathVariable Integer courseId, CourseFeedback feedback, HttpSession session) {
+	public String submitFeedback(@PathVariable Integer courseId, @RequestParam(required = false) Integer rating,
+			@RequestParam(required = false) String comment, HttpSession session, RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null)
 			return "redirect:/student-login";
 
+		// only enrolled students may review a course
+		if (!enrollmentRepo.existsByStudentStudidAndCourseCourseId(studentId, courseId)) {
+			return "redirect:/student-course-details?courseId=" + courseId;
+		}
+
 		if (feedbackRepo.existsByCourseCourseIdAndStudentStudid(courseId, studentId)) {
 			return "redirect:/student-feedback/" + courseId;
 		}
 
-		feedback.setCourse(courseRepo.findById(courseId).orElseThrow());
+		if (rating == null || rating < 1 || rating > 5) {
+			ra.addFlashAttribute("error", "Please select a rating between 1 and 5");
+			return "redirect:/student-feedback/" + courseId;
+		}
 
-		feedback.setStudent(studentRepo.findById(studentId).orElseThrow());
+		Course course = courseRepo.findById(courseId).orElse(null);
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (course == null || student == null)
+			return "redirect:/student-feedback";
+
+		CourseFeedback feedback = new CourseFeedback();
+		feedback.setCourse(course);
+		feedback.setStudent(student);
+		feedback.setRating(rating);
+		feedback.setComment(trimComment(comment));
 
 		feedbackRepo.save(feedback);
 
@@ -327,7 +366,9 @@ public class StudentController {
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		if (teacher == null)
+			return "redirect:/student-feedback";
 
 		boolean canRateInstructor = canRateInstructor(studentId, teacherId);
 
@@ -344,25 +385,50 @@ public class StudentController {
 	}
 
 	@PostMapping("/student-feedback/instructor/{teacherId}")
-	public String submitInstructorFeedback(@PathVariable Integer teacherId, InstructorFeedback feedback,
-			HttpSession session) {
+	public String submitInstructorFeedback(@PathVariable Integer teacherId,
+			@RequestParam(required = false) Integer rating, @RequestParam(required = false) String comment,
+			HttpSession session, RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null)
 			return "redirect:/student-login";
 
+		// only students who completed a course of this teacher may rate them
+		if (!canRateInstructor(studentId, teacherId)) {
+			return "redirect:/student-feedback";
+		}
+
 		if (instructorFeedbackRepo.existsByTeacherTeacherIdAndStudentStudid(teacherId, studentId)) {
 			return "redirect:/student-feedback";
 		}
 
-		feedback.setTeacher(teacherRepo.findById(teacherId).orElseThrow());
+		if (rating == null || rating < 1 || rating > 5) {
+			ra.addFlashAttribute("error", "Please select a rating between 1 and 5");
+			return "redirect:/student-feedback/instructor/" + teacherId;
+		}
 
-		feedback.setStudent(studentRepo.findById(studentId).orElseThrow());
+		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (teacher == null || student == null)
+			return "redirect:/student-feedback";
+
+		InstructorFeedback feedback = new InstructorFeedback();
+		feedback.setTeacher(teacher);
+		feedback.setStudent(student);
+		feedback.setRating(rating);
+		feedback.setComment(trimComment(comment));
 
 		instructorFeedbackRepo.save(feedback);
 
 		return "redirect:/student-feedback";
+	}
+
+	private static String trimComment(String comment) {
+		if (comment == null)
+			return null;
+		String c = comment.trim();
+		return c.length() > 2000 ? c.substring(0, 2000) : c;
 	}
 
 	private boolean canRateInstructor(Integer studentId, Integer teacherId) {
@@ -370,6 +436,7 @@ public class StudentController {
 		List<Enrollment> enrollments = enrollmentRepo.findByStudentStudid(studentId);
 
 		return enrollments.stream().filter(e -> e.getCompletedAt() != null)
-				.anyMatch(e -> e.getCourse().getTeacher().getTeacherId().equals(teacherId));
+				.anyMatch(e -> e.getCourse() != null && e.getCourse().getTeacher() != null
+						&& teacherId.equals(e.getCourse().getTeacher().getTeacherId()));
 	}
 }

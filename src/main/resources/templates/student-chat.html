@@ -444,10 +444,11 @@
 
 			const msg = document.createElement("div");
 			msg.className = "message sent";
-			msg.innerHTML = `
-        ${text}
-        <div class="timestamp">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-    `;
+			msg.textContent = text;
+			const ts = document.createElement("div");
+			ts.className = "timestamp";
+			ts.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+			msg.appendChild(ts);
 
 			msgBox.appendChild(msg);
 
