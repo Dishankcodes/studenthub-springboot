@@ -421,7 +421,7 @@
         new Chart(document.getElementById("activityChart"), {
             type: "bar",
             data: {
-                labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+                labels: /*[[${weeklyLabels}]]*/ ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
                 datasets: [{
                     label: "Learning Activity",
                     data: weeklyActivity,

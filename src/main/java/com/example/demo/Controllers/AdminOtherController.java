@@ -1,9 +1,6 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.Announcement;
 import com.example.demo.entity.NoteCategory;
 import com.example.demo.entity.TeacherNotes;
@@ -41,6 +39,9 @@ public class AdminOtherController {
 
 	@Autowired
 	private AnnouncementRepository announcementRepo;
+
+	@Autowired
+	private FileStorageService storage;
 
 	@GetMapping("/admin-note-categories")
 	public String noteCategories(Model model) {
@@ -73,7 +74,10 @@ public class AdminOtherController {
 
 	@PostMapping("/admin-note-categories/toggle/{id}")
 	public String toggleCategory(@PathVariable Integer id) {
-		NoteCategory c = categoryRepo.findById(id).orElseThrow();
+		NoteCategory c = categoryRepo.findById(id).orElse(null);
+		if (c == null) {
+			return "redirect:/admin-note-categories";
+		}
 		c.setActive(!c.isActive());
 		categoryRepo.save(c);
 		return "redirect:/admin-note-categories";
@@ -82,7 +86,10 @@ public class AdminOtherController {
 	@PostMapping("/admin/notes/approve/{id}")
 	public String approveNote(@PathVariable Integer id, RedirectAttributes ra) {
 
-		TeacherNotes note = teacherNoteRepo.findById(id).orElseThrow();
+		TeacherNotes note = teacherNoteRepo.findById(id).orElse(null);
+		if (note == null) {
+			return "redirect:/admin-note-categories";
+		}
 		note.setStatus(NoteStatus.APPROVED);
 		note.setApproved(true);
 		note.setApprovedAt(LocalDateTime.now());
@@ -95,7 +102,10 @@ public class AdminOtherController {
 	@PostMapping("/admin/notes/reject/{id}")
 	public String rejectNote(@PathVariable Integer id, RedirectAttributes ra) {
 
-		TeacherNotes note = teacherNoteRepo.findById(id).orElseThrow();
+		TeacherNotes note = teacherNoteRepo.findById(id).orElse(null);
+		if (note == null) {
+			return "redirect:/admin-note-categories";
+		}
 		note.setStatus(NoteStatus.REJECTED);
 		note.setApproved(false);
 
@@ -114,7 +124,7 @@ public class AdminOtherController {
 	@PostMapping("/admin-announcement/create")
 	public String createAdminAnnouncement(@RequestParam String title, @RequestParam String message,
 			@RequestParam AnnouncementType type, @RequestParam AnnouncementAudience audience,
-			@RequestParam(required = false) MultipartFile file) throws IOException {
+			@RequestParam(required = false) MultipartFile file, RedirectAttributes ra) throws IOException {
 
 		Announcement a = new Announcement();
 		a.setTitle(title);
@@ -124,14 +134,12 @@ public class AdminOtherController {
 		a.setTeacher(null); // Admin
 
 		if (file != null && !file.isEmpty()) {
-
-			String dir = System.getProperty("user.dir") + "/uploads/announcements/";
-			Files.createDirectories(Paths.get(dir));
-
-			String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-			file.transferTo(new File(dir + fileName));
-
-			a.setAttachmentUrl("/uploads/announcements/" + fileName);
+			try {
+				a.setAttachmentUrl(storeAttachment(file));
+			} catch (IllegalArgumentException e) {
+				ra.addFlashAttribute("error", e.getMessage());
+				return "redirect:/admin-announcement";
+			}
 			a.setAttachmentName(file.getOriginalFilename());
 		}
 
@@ -140,11 +148,28 @@ public class AdminOtherController {
 		return "redirect:/admin-announcement?created";
 	}
 
+	/** Announcements accept documents (pdf, docx, ...) or images. */
+	private String storeAttachment(MultipartFile file) throws IOException {
+		try {
+			return storage.store(file, "announcements", FileStorageService.Kind.DOCUMENT);
+		} catch (IllegalArgumentException notADocument) {
+			try {
+				return storage.store(file, "announcements", FileStorageService.Kind.IMAGE);
+			} catch (IllegalArgumentException notAnImage) {
+				throw new IllegalArgumentException(
+						"File type not allowed. Please upload a PDF, Office document, text/zip file or an image.");
+			}
+		}
+	}
+
 	@PostMapping("/admin-announcement/update")
 	public String updateAnnouncement(@RequestParam Integer id, @RequestParam String title, @RequestParam String message,
 			@RequestParam AnnouncementAudience audience) {
 
-		Announcement a = announcementRepo.findById(id).orElseThrow();
+		Announcement a = announcementRepo.findById(id).orElse(null);
+		if (a == null) {
+			return "redirect:/admin-announcement";
+		}
 
 		a.setTitle(title);
 		a.setMessage(message);
@@ -158,7 +183,10 @@ public class AdminOtherController {
 	@PostMapping("/admin-announcement/delete/{id}")
 	public String deleteAnnouncement(@PathVariable Integer id) {
 
-		Announcement a = announcementRepo.findById(id).orElseThrow();
+		Announcement a = announcementRepo.findById(id).orElse(null);
+		if (a == null) {
+			return "redirect:/admin-announcement";
+		}
 		a.setActive(false);
 
 		announcementRepo.save(a);
@@ -169,7 +197,10 @@ public class AdminOtherController {
 	@PostMapping("/admin-announcement/pin/{id}")
 	public String togglePin(@PathVariable Integer id) {
 
-		Announcement a = announcementRepo.findById(id).orElseThrow();
+		Announcement a = announcementRepo.findById(id).orElse(null);
+		if (a == null) {
+			return "redirect:/admin-announcement";
+		}
 		a.setPinned(!a.isPinned());
 		announcementRepo.save(a);
 

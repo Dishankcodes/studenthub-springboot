@@ -1,12 +1,7 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,22 +12,21 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Connection;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.Student;
-import com.example.demo.entity.Teacher;
-import com.example.demo.entity.TeacherProfile;
+import com.example.demo.Service.ChatDirectoryService;
+import com.example.demo.Service.FileStorageService;
+import com.example.demo.Service.PasswordService;
 import com.example.demo.enums.ApplicationStatus;
 import com.example.demo.enums.ConnectionStatus;
-import com.example.demo.enums.UserType;
 import com.example.demo.repository.ApplicationRepository;
 import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.StudentRepository;
-import com.example.demo.repository.TeacherProfileRepo;
-import com.example.demo.repository.TeacherRepository;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -42,7 +36,11 @@ public class StudentProfileController {
 	@Autowired
 	private StudentRepository studentRepo;
 
-	private static final String UPLOAD_BASE = System.getProperty("user.dir") + File.separator + "uploads";
+	@Autowired
+	private PasswordService passwordService;
+
+	@Autowired
+	private FileStorageService fileStorage;
 
 	@Autowired
 	private ApplicationRepository applicationRepo;
@@ -54,10 +52,7 @@ public class StudentProfileController {
 	private ChatUserRepository chatUserRepo;
 	
 	@Autowired
-	private TeacherRepository teacherRepo;
-
-	@Autowired
-	private TeacherProfileRepo teacherProfileRepo;
+	private ChatDirectoryService chatDirectory;
 
 	@GetMapping("/student-profile")
 	public String studentProfile(HttpSession session, Model model, @RequestParam(required = false) Boolean edit) {
@@ -66,7 +61,11 @@ public class StudentProfileController {
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null) {
+			session.invalidate();
+			return "redirect:/student-login";
+		}
 
 		List<InternshipApplication> completedInternships = applicationRepo.findByStudent_Studid(studentId).stream()
 				.filter(app -> app.getStatus() == ApplicationStatus.COMPLETED).toList();
@@ -95,30 +94,9 @@ public class StudentProfileController {
 		    }
 		}
 		
-		Map<Integer, String> nameMap = new HashMap<>();
-		Map<Integer, String> imageMap = new HashMap<>();
-
-		for (ChatUser u : list) {
-
-		    if (u.getType() == UserType.STUDENT) {
-		        Student s = studentRepo.findById(u.getRefId()).orElse(null);
-		        if (s != null) {
-		            nameMap.put(u.getId(), s.getFullname());
-		            imageMap.put(u.getId(), s.getProfileImage());
-		        }
-		    }
-
-		    else if (u.getType() == UserType.TEACHER) {
-		        Teacher t = teacherRepo.findById(u.getRefId()).orElse(null);
-		        if (t != null) {
-		            nameMap.put(u.getId(), t.getFirstname() + " " + t.getLastname());
-
-		            TeacherProfile p = teacherProfileRepo.findByTeacherTeacherId(u.getRefId());
-		            if (p != null)
-		                imageMap.put(u.getId(), p.getProfileImage());
-		        }
-		    }
-		}
+		ChatDirectoryService.Directory directory = chatDirectory.resolve(list);
+		Map<Integer, String> nameMap = directory.nameMap();
+		Map<Integer, String> imageMap = directory.imageMap();
 
 		model.addAttribute("nameMap", nameMap);
 		model.addAttribute("imageMap", imageMap);
@@ -138,7 +116,9 @@ public class StudentProfileController {
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null)
+			return "redirect:/student-login";
 
 		student.setFullname(fullname);
 		student.setCollege(college);
@@ -153,76 +133,105 @@ public class StudentProfileController {
 	}
 
 	@PostMapping("/student-profile/change-email")
-	public String changeEmail(String oldEmail, String password, String newEmail, HttpSession session, Model model) {
+	public String changeEmail(@RequestParam(required = false) String oldEmail,
+			@RequestParam(required = false) String password, @RequestParam(required = false) String newEmail,
+			HttpSession session, RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null)
+			return "redirect:/student-login";
 
-		if (!student.getEmail().equals(oldEmail) || !student.getPassword().equals(password)) {
-
-			model.addAttribute("emailError", "Invalid credentials");
-			model.addAttribute("student", student);
-			return "student-profile-edit";
+		if (oldEmail == null || password == null || newEmail == null || newEmail.isBlank()) {
+			ra.addFlashAttribute("emailError", "Please fill in all fields");
+			return "redirect:/student-profile";
 		}
 
-		student.setEmail(newEmail);
+		if (!student.getEmail().equalsIgnoreCase(oldEmail.trim())
+				|| !passwordService.matches(password, student.getPassword())) {
+			ra.addFlashAttribute("emailError", "Invalid credentials");
+			return "redirect:/student-profile";
+		}
+
+		String cleanEmail = newEmail.trim();
+		if (!cleanEmail.equalsIgnoreCase(student.getEmail()) && studentRepo.existsByEmail(cleanEmail)) {
+			ra.addFlashAttribute("emailError", "This email is already in use");
+			return "redirect:/student-profile";
+		}
+
+		student.setEmail(cleanEmail);
 		studentRepo.save(student);
+		ra.addFlashAttribute("profileSuccess", "Email updated successfully");
 
 		return "redirect:/student-profile";
 	}
 
 	@PostMapping("/student-profile/change-password")
-	public String changePassword(String oldPassword, String newPassword, String confirmPassword, HttpSession session,
-			Model model) {
+	public String changePassword(@RequestParam(required = false) String oldPassword,
+			@RequestParam(required = false) String newPassword, @RequestParam(required = false) String confirmPassword,
+			HttpSession session, RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null)
+			return "redirect:/student-login";
 
-		if (!student.getPassword().equals(oldPassword)) {
-			model.addAttribute("passwordError", "Old password incorrect");
-			model.addAttribute("student", student);
-			return "student-profile-edit";
+		if (oldPassword == null || !passwordService.matches(oldPassword, student.getPassword())) {
+			ra.addFlashAttribute("passwordError", "Old password incorrect");
+			return "redirect:/student-profile";
+		}
+
+		if (newPassword == null || newPassword.length() < 6) {
+			ra.addFlashAttribute("passwordError", "New password must be at least 6 characters");
+			return "redirect:/student-profile";
 		}
 
 		if (!newPassword.equals(confirmPassword)) {
-			model.addAttribute("passwordError", "Passwords do not match");
-			model.addAttribute("student", student);
-			return "student-profile-edit";
+			ra.addFlashAttribute("passwordError", "Passwords do not match");
+			return "redirect:/student-profile";
 		}
 
-		student.setPassword(newPassword);
+		student.setPassword(passwordService.hash(newPassword));
 		studentRepo.save(student);
+		ra.addFlashAttribute("profileSuccess", "Password updated successfully");
 
 		return "redirect:/student-profile";
 	}
 
 	@PostMapping("/student-profile/upload-image")
-	public String uploadProfileImage(@RequestParam("image") MultipartFile file, HttpSession session)
-			throws IOException {
+	public String uploadProfileImage(@RequestParam(value = "image", required = false) MultipartFile file,
+			HttpSession session, RedirectAttributes ra) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 		if (studentId == null)
 			return "redirect:/student-login";
 
-		Student student = studentRepo.findById(studentId).orElseThrow();
+		Student student = studentRepo.findById(studentId).orElse(null);
+		if (student == null)
+			return "redirect:/student-login";
 
-		String uploadDir = "uploads/profile/";
-		Files.createDirectories(Paths.get(uploadDir));
+		try {
+			String oldImage = student.getProfileImage();
+			String url = fileStorage.store(file, "profile", FileStorageService.Kind.IMAGE, "student_" + studentId);
+			student.setProfileImage(url);
+			studentRepo.save(student);
+			if (oldImage != null && !oldImage.equals(url)) {
+				fileStorage.deleteQuietly(oldImage);
+			}
+			ra.addFlashAttribute("profileSuccess", "Profile photo updated");
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("profileError", e.getMessage());
+		} catch (IOException e) {
+			ra.addFlashAttribute("profileError", "Could not save the image. Please try again.");
+		}
 
-		String fileName = "student_" + studentId + "_" + System.currentTimeMillis() + "_" + file.getOriginalFilename();
-		Path path = Paths.get(uploadDir + fileName);
-		Files.write(path, file.getBytes());
-
-		student.setProfileImage("/" + uploadDir + fileName);
-		studentRepo.save(student);
-
-		return "redirect:/student-profile";
+		return "redirect:/student-profile?edit=true";
 	}
 
 }

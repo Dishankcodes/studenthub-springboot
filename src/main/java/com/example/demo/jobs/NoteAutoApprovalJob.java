@@ -1,36 +1,19 @@
 package com.example.demo.jobs;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.example.demo.entity.TeacherNotes;
-import com.example.demo.enums.NoteStatus;
-import com.example.demo.repository.TeacherNotesRepository;
-
+/**
+ * DISABLED ON PURPOSE.
+ *
+ * This job used to run every minute and set every PENDING teacher note older than five minutes to
+ * APPROVED. That silently bypassed the admin review step: any file a teacher uploaded became public
+ * to students after five minutes whether or not an admin had looked at it.
+ *
+ * Notes must now be approved or rejected explicitly by an admin. The class is kept (with no
+ * {@code @Scheduled} method) so that nothing referencing it breaks; it can be deleted later.
+ */
 @Component
 public class NoteAutoApprovalJob {
 
-	@Autowired
-	private TeacherNotesRepository teacherNoteRepo;
-
-	// runs every 1 minute
-	@Scheduled(fixedRate = 60000)
-	public void autoApproveNotes() {
-
-		LocalDateTime fiveMinutesAgo = LocalDateTime.now().minusMinutes(5);
-
-		List<TeacherNotes> pendingNotes = teacherNoteRepo.findPendingBefore(fiveMinutesAgo);
-
-		for (TeacherNotes note : pendingNotes) {
-			note.setStatus(NoteStatus.APPROVED);
-			note.setApproved(true);
-			note.setApprovedAt(LocalDateTime.now());
-		}
-
-		teacherNoteRepo.saveAll(pendingNotes);
-	}
+	// intentionally empty: no automatic approval of teacher notes
 }

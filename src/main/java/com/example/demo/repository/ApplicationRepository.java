@@ -28,4 +28,5 @@ public interface ApplicationRepository extends JpaRepository<InternshipApplicati
 
 	List<InternshipApplication> findByInternship_IdAndStatusIn(Integer internshipId, List<ApplicationStatus> statuses);
 
+	void deleteByStudent_Studid(Integer studentId);
 }

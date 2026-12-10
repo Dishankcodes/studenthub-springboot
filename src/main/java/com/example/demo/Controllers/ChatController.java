@@ -2,7 +2,6 @@ package com.example.demo.Controllers;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,9 +18,7 @@ import com.example.demo.entity.ChatRoom;
 import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Connection;
 import com.example.demo.entity.Enrollment;
-import com.example.demo.entity.Student;
-import com.example.demo.entity.Teacher;
-import com.example.demo.entity.TeacherProfile;
+import com.example.demo.Service.ChatDirectoryService;
 import com.example.demo.enums.ConnectionStatus;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.ChatMessageRepository;
@@ -29,11 +26,7 @@ import com.example.demo.repository.ChatRoomRepository;
 import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.ConnectionRepository;
 import com.example.demo.repository.EnrollmentRepository;
-import com.example.demo.repository.StudentRepository;
-import com.example.demo.repository.TeacherProfileRepo;
-import com.example.demo.repository.TeacherRepository;
 
-import jakarta.mail.Message;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -55,13 +48,7 @@ public class ChatController {
 	private EnrollmentRepository enrollmentRepo;
 
 	@Autowired
-	private StudentRepository studentRepo;
-
-	@Autowired
-	private TeacherRepository teacherRepo;
-
-	@Autowired
-	private TeacherProfileRepo teacherProfileRepo;
+	private ChatDirectoryService chatDirectory;
 
 	@GetMapping("/student-chat")
 	public String studentChat(@RequestParam(required = false) Integer userId, HttpSession session, Model model) {
@@ -75,12 +62,16 @@ public class ChatController {
 		List<ChatUser> users = new ArrayList<>();
 
 		List<Enrollment> enrollments = enrollmentRepo.findByStudentStudid(studentId);
+		List<Integer> teacherIds = new ArrayList<>();
 		for (Enrollment e : enrollments) {
-			ChatUser t = getOrCreate(e.getCourse().getTeacher().getTeacherId(), UserType.TEACHER);
-			users.add(t);
+			teacherIds.add(e.getCourse().getTeacher().getTeacherId());
+		}
+		Map<Integer, ChatUser> teacherUsers = chatDirectory.getOrCreateAll(teacherIds, UserType.TEACHER);
+		for (Integer tid : teacherIds) {
+			users.add(teacherUsers.get(tid));
 		}
 		
-		List<ChatRoom> rooms = chatRoomRepo.findByUser1IdOrUser2Id(me.getId(), me.getId());
+		List<ChatRoom> rooms = chatRoomRepo.findAllForUser(me.getId());
 
 		for (ChatRoom r : rooms) {
 
@@ -105,35 +96,9 @@ public class ChatController {
 
 		users = users.stream().distinct().toList();
 
-		Map<Integer, String> nameMap = new HashMap<>();
-		Map<Integer, String> imageMap = new HashMap<>();
-
-		for (ChatUser u : users) {
-
-			if (u.getType() == UserType.STUDENT) {
-				Student s = studentRepo.findById(u.getRefId()).orElse(null);
-				if (s != null) {
-					nameMap.put(u.getId(), s.getFullname());
-					imageMap.put(u.getId(), s.getProfileImage());
-				}
-			}
-
-			else if (u.getType() == UserType.TEACHER) {
-				Teacher t = teacherRepo.findById(u.getRefId()).orElse(null);
-				if (t != null) {
-					nameMap.put(u.getId(), t.getFirstname() + " " + t.getLastname());
-
-					TeacherProfile p = teacherProfileRepo.findByTeacherTeacherId(u.getRefId());
-					if (p != null)
-						imageMap.put(u.getId(), p.getProfileImage());
-				}
-			}
-
-			else if (u.getType() == UserType.ADMIN) {
-				nameMap.put(u.getId(), "Support Admin");
-				imageMap.put(u.getId(), "/images/admin-avatar.png");
-			}
-		}
+		ChatDirectoryService.Directory directory = chatDirectory.resolve(users);
+		Map<Integer, String> nameMap = directory.nameMap();
+		Map<Integer, String> imageMap = directory.imageMap();
 
 		model.addAttribute("nameMap", nameMap);
 		model.addAttribute("imageMap", imageMap);
@@ -159,8 +124,6 @@ public class ChatController {
 					model.addAttribute("notEnrolled", true);
 				}
 			}
-
-			selectedUser = chatUserRepo.findById(userId).orElse(null);
 
 			if (selectedUser != null) {
 
@@ -193,48 +156,11 @@ public class ChatController {
 			messageRepo.saveAll(messages);
 		}
 
-		Map<Integer, Long> unreadMap = new HashMap<>();
+		ChatDirectoryService.RoomSummary summary = chatDirectory.summarize(me, users);
 
-		for (ChatUser u : users) {
-			Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-			if (roomOpt.isPresent()) {
-				long count = messageRepo.countByChatRoomIdAndSeenFalseAndSenderIdNot(roomOpt.get().getId(), me.getId());
-				unreadMap.put(u.getId(), count);
-			} else {
-				unreadMap.put(u.getId(), 0L);
-			}
-		}
-
-		Map<Integer, String> lastMessageMap = new HashMap<>();
-		Map<Integer, String> timeMap = new HashMap<>();
-
-		for (ChatUser u : users) {
-
-			Optional<ChatRoom> roomOpt = chatRoomRepo.findChatRoom(me.getId(), u.getId());
-
-			if (roomOpt.isPresent()) {
-
-				ChatMessage m = messageRepo.findTop1ByChatRoomIdOrderByTimestampDesc(roomOpt.get().getId());
-
-				if (m != null) {
-					lastMessageMap.put(u.getId(), m.getContent());
-
-					timeMap.put(u.getId(), m.getTimestamp().toLocalTime().toString().substring(0, 5));
-				} else {
-					lastMessageMap.put(u.getId(), "Start chat...");
-					timeMap.put(u.getId(), "");
-				}
-
-			} else {
-				lastMessageMap.put(u.getId(), "Start chat...");
-				timeMap.put(u.getId(), "");
-			}
-		}
-
-		model.addAttribute("lastMessageMap", lastMessageMap);
-		model.addAttribute("timeMap", timeMap);
-		model.addAttribute("unreadMap", unreadMap);
+		model.addAttribute("lastMessageMap", summary.lastMessageMap());
+		model.addAttribute("timeMap", summary.timeMap());
+		model.addAttribute("unreadMap", summary.unreadMap());
 		model.addAttribute("users", users);
 		session.setAttribute("chatUserId", me.getId());
 
@@ -242,44 +168,60 @@ public class ChatController {
 	}
 
 	@PostMapping("/student/send")
-	public String send(@RequestParam Integer roomId, @RequestParam String content, HttpSession session) {
+	public String send(@RequestParam(required = false) Integer roomId, @RequestParam(required = false) String content,
+			HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
 		if (studentId == null) {
 			return "redirect:/student-login";
 		}
+		if (roomId == null) {
+			return "redirect:/student-chat";
+		}
 
 		ChatUser sender = getOrCreate(studentId, UserType.STUDENT);
-		ChatRoom room = chatRoomRepo.findById(roomId).orElseThrow();
+		ChatRoom room = chatRoomRepo.findById(roomId).orElse(null);
 
-		ChatMessage msg = new ChatMessage();
-		msg.setChatRoom(room);
-		msg.setSender(sender);
-		msg.setContent(content);
-		msg.setTimestamp(LocalDateTime.now());
-
-		messageRepo.save(msg);
-
-		Integer otherId = room.getUser1().getId().equals(sender.getId()) ? room.getUser2().getId()
-				: room.getUser1().getId();
+		// 🔒 the sender must be one of the two members of this room
+		if (room == null || room.getUser1() == null || room.getUser2() == null
+				|| !(sender.getId().equals(room.getUser1().getId()) || sender.getId().equals(room.getUser2().getId()))) {
+			return "redirect:/student-chat";
+		}
 
 		ChatUser receiver = room.getUser1().getId().equals(sender.getId()) ? room.getUser2() : room.getUser1();
 
 		if (receiver.getType() == UserType.TEACHER) {
-
 			boolean enrolled = enrollmentRepo.existsByStudentStudidAndCourseTeacherTeacherId(studentId,
 					receiver.getRefId());
-
 			if (!enrolled) {
 				return "redirect:/student-teacher-view?id=" + receiver.getRefId();
 			}
+		} else if (!isAllowed(sender, receiver)) {
+			return "redirect:/student-chat?userId=" + receiver.getId();
 		}
-		return "redirect:/student-chat?userId=" + otherId;
+
+		if (content == null || content.isBlank()) {
+			return "redirect:/student-chat?userId=" + receiver.getId();
+		}
+		String text = content.trim();
+		if (text.length() > 5000) {
+			text = text.substring(0, 5000);
+		}
+
+		ChatMessage msg = new ChatMessage();
+		msg.setChatRoom(room);
+		msg.setSender(sender);
+		msg.setContent(text);
+		msg.setTimestamp(LocalDateTime.now());
+
+		messageRepo.save(msg);
+
+		return "redirect:/student-chat?userId=" + receiver.getId();
 	}
 
 	@PostMapping("/chat/follow")
-	public String follow(@RequestParam Integer receiverId, HttpSession session) {
+	public String follow(@RequestParam(required = false) Integer receiverId, HttpSession session) {
 
 		Integer studentId = (Integer) session.getAttribute("studentId");
 
@@ -288,14 +230,21 @@ public class ChatController {
 		}
 
 		ChatUser sender = getOrCreate(studentId, UserType.STUDENT);
-		ChatUser receiver = chatUserRepo.findById(receiverId).orElseThrow();
+		ChatUser receiver = receiverId != null ? chatUserRepo.findById(receiverId).orElse(null) : null;
 
-		Connection conn = new Connection();
-		conn.setSender(sender);
-		conn.setReceiver(receiver);
-		conn.setStatus(ConnectionStatus.PENDING);
+		if (receiver == null || receiver.getId().equals(sender.getId())) {
+			return "redirect:/student-chat";
+		}
 
-		connectionRepo.save(conn);
+		// prevent duplicate requests in either direction
+		if (connectionRepo.findBetween(sender.getId(), receiver.getId()).isEmpty()) {
+			Connection conn = new Connection();
+			conn.setSender(sender);
+			conn.setReceiver(receiver);
+			conn.setStatus(ConnectionStatus.PENDING);
+
+			connectionRepo.save(conn);
+		}
 
 		return "redirect:/student-chat";
 	}
@@ -333,8 +282,8 @@ public class ChatController {
 			return true;
 		}
 
-		return connectionRepo.findBySenderIdAndReceiverIdOrSenderIdAndReceiverId(me.getId(), other.getId(),
-				other.getId(), me.getId()).map(c -> c.getStatus() == ConnectionStatus.ACCEPTED).orElse(false);
+		return connectionRepo.findBetween(me.getId(), other.getId()).stream()
+				.anyMatch(c -> c.getStatus() == ConnectionStatus.ACCEPTED);
 	}
 //
 //	private String getStatus(ChatUser me, ChatUser other) {

@@ -1,5 +1,6 @@
 package com.example.demo.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,4 +18,13 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Integer> {
     Optional<ChatRoom> findChatRoom(Integer u1, Integer u2);
 
 	List<ChatRoom> findByUser1IdOrUser2Id(Integer id, Integer id2);
+
+	/** All rooms the given chat user belongs to, with both members loaded. */
+	@Query("""
+        SELECT r FROM ChatRoom r
+        JOIN FETCH r.user1
+        JOIN FETCH r.user2
+        WHERE r.user1.id = :me OR r.user2.id = :me
+    """)
+	List<ChatRoom> findAllForUser(Integer me);
 }

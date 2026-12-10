@@ -9,4 +9,6 @@ import com.example.demo.entity.InternshipCertificate;
 public interface InternshipCertificateRepository extends JpaRepository<InternshipCertificate, Integer> {
 
 	Optional<InternshipCertificate> findByStudentStudidAndInternshipId(Integer studid, Integer internshipId);
+
+	void deleteByStudentStudid(Integer studid);
 }

@@ -56,8 +56,14 @@ public class IndexController {
 
 		Map<Integer, Double> avgRatings = new HashMap<>();
 
-		for (Course c : popularCourses) {
-			avgRatings.put(c.getCourseId(), feedbackRepo.findAverageRating(c.getCourseId()));
+		if (!popularCourses.isEmpty()) {
+			List<Integer> ids = popularCourses.stream().map(Course::getCourseId).toList();
+			for (Object[] row : feedbackRepo.findRatingStatsByCourseIds(ids)) {
+				avgRatings.put((Integer) row[0], row[1] != null ? ((Number) row[1]).doubleValue() : 0.0);
+			}
+			for (Course c : popularCourses) {
+				avgRatings.putIfAbsent(c.getCourseId(), 0.0);
+			}
 		}
 
 		model.addAttribute("popularCourses", popularCourses);

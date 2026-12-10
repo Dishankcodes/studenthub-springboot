@@ -17,4 +17,5 @@ public interface CourseCertificateRepository extends JpaRepository<CourseCertifi
 
 	Optional<CourseCertificate> findByCertificateNumber(String certificateNumber);
 
+	void deleteByStudentStudid(Integer studid);
 }

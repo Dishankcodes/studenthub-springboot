@@ -3,8 +3,11 @@ package com.example.demo.Controllers;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +33,8 @@ import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class AdminInternshipController {
+
+	private static final Logger log = LoggerFactory.getLogger(AdminInternshipController.class);
 
 	@Autowired
 	private InternshipRepository internshipRepo;
@@ -83,10 +88,10 @@ public class AdminInternshipController {
 			@RequestParam String location, @RequestParam String skills, @RequestParam(required = false) Integer stipend,
 			@RequestParam String duration, @RequestParam(required = false) String startDate,
 			@RequestParam String description, @RequestParam(required = false) Integer courseId,
-			@RequestParam Boolean hasTest) {
+			@RequestParam Boolean hasTest, HttpSession session) {
 
-		Integer adminId = 1;
-		Admin admin = adminRepo.findById(adminId).orElse(null);
+		String adminEmail = (String) session.getAttribute("adminEmail");
+		Admin admin = adminEmail != null ? adminRepo.findByEmail(adminEmail).orElse(null) : null;
 
 		Internships i = new Internships();
 
@@ -160,54 +165,49 @@ public class AdminInternshipController {
 			return "redirect:/admin-applicants?id=" + internshipId;
 		}
 		Internships i = app.getInternship();
+
+		// 1) persist the status change first ...
 		if ("accept".equals(action)) {
 			app.setStatus(ApplicationStatus.ACCEPTED);
-
-			emailService.sendAcceptedMail(
-			    app.getEmail(),
-			    app.getFullName(),
-			    app.getInternship().getTitle()
-			);
-			ra.addFlashAttribute("msg",
-				 app.getFullName() +  " accepted successfully");
-
-		}
-		else if ("reject".equals(action)) {
-			
+		} else if ("reject".equals(action)) {
 			app.setStatus(ApplicationStatus.REJECTED);
-		
-			emailService.sendRejectionMail(
-				    app.getEmail(),
-				    app.getFullName(),
-				    app.getInternship().getTitle(),
-				    app.getInternship().getRole(),
-				    app.getInternship().getType()
-				);
-			ra.addFlashAttribute("msg",
-				   app.getFullName() + " rejected ");
-		} 
-		else if ("select".equals(action)) {
-
-		    app.setStatus(ApplicationStatus.SELECTED);
-
-		    applicationRepo.save(app);
-
-		    ra.addFlashAttribute("msg", app.getFullName() + " moved to final selection");
-
-		
-			emailService.sendOfferLetter(app.getEmail(), app.getFullName(), i.getTitle(), i.getRole(), i.getType(),
-					i.getLocation(), i.getStipend(), i.getDuration(), i.getStartDate());
-
-			ra.addFlashAttribute("msg", app.getFullName() + "Student selected & offer sent");
-		    return "redirect:/admin-final-selection?internshipId=" + internshipId;
-			
+		} else if ("select".equals(action)) {
+			app.setStatus(ApplicationStatus.SELECTED);
+		} else {
+			ra.addFlashAttribute("error", "Unknown action");
+			return "redirect:/admin-applicants?id=" + internshipId;
 		}
 		applicationRepo.save(app);
+
+		// 2) ... then notify; a mail failure must not lose the update or cause a 500
+		try {
+			if ("accept".equals(action)) {
+				emailService.sendAcceptedMail(app.getEmail(), app.getFullName(), i.getTitle());
+			} else if ("reject".equals(action)) {
+				emailService.sendRejectionMail(app.getEmail(), app.getFullName(), i.getTitle(), i.getRole(),
+						i.getType());
+			} else {
+				emailService.sendOfferLetter(app.getEmail(), app.getFullName(), i.getTitle(), i.getRole(),
+						i.getType(), i.getLocation(), i.getStipend(), i.getDuration(), i.getStartDate());
+			}
+		} catch (RuntimeException e) {
+			log.warn("Status mail failed for application {}: {}", app.getId(), e.getMessage());
+		}
+
+		if ("accept".equals(action)) {
+			ra.addFlashAttribute("msg", app.getFullName() + " accepted successfully");
+		} else if ("reject".equals(action)) {
+			ra.addFlashAttribute("msg", app.getFullName() + " rejected");
+		} else {
+			ra.addFlashAttribute("msg", app.getFullName() + " selected & offer sent");
+			return "redirect:/admin-final-selection?internshipId=" + internshipId;
+		}
 
 		return "redirect:/admin-applicants?id=" + internshipId;
 	}
 
 	@PostMapping("/admin/toggle-test")
+	@Transactional
 	public String toggleTest(@RequestParam Integer internshipId,
 	                         @RequestParam(required = false) Boolean confirmRemove,
 	                         RedirectAttributes ra) {

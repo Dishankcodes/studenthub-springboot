@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = { "teacher_id", "student_id" }))
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = { "teacher_teacher_id", "student_studid" }))
 public class InstructorFeedback {
 
 	@Id

@@ -2,16 +2,35 @@ package com.example.demo.Service;
 
 import java.time.LocalDate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
 
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+
     @Autowired
     private JavaMailSender mailSender;
+
+    /**
+     * Notification mails must never break the business action that triggered them
+     * (status changes are saved before mailing). Failures are logged instead of thrown.
+     * OTP mails still use mailSender.send directly so callers can report the failure.
+     */
+    private void sendQuietly(SimpleMailMessage message) {
+        try {
+            mailSender.send(message);
+        } catch (MailException e) {
+            log.warn("Could not send email to {}: {}", String.join(",", message.getTo() == null ? new String[0] : message.getTo()), e.getMessage());
+        }
+    }
 
     // ================= OTP =================
     public void sendOtp(String toEmail, String otp) {
@@ -38,6 +57,7 @@ public class EmailService {
         mailSender.send(message);
     }
     
+    @Async
     public void sendAcceptedMail(String toEmail, String name, String title) {
 
         SimpleMailMessage message = new SimpleMailMessage();
@@ -59,11 +79,12 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
     
     
     // ================= OFFER EMAIL =================
+    @Async
     public void sendOfferLetter(String toEmail, String name,
                                 String title, String role, String type,
                                 String location, Integer stipend,
@@ -109,10 +130,11 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team\n"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
 
     // ================= REJECTION EMAIL =================
+    @Async
     public void sendRejectionMail(String toEmail, String name,
                                  String title, String role, String type) {
 
@@ -146,9 +168,10 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team\n"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
     
+    @Async
     public void sendTestSubmittedMail(String toEmail, String name, String title) {
 
         SimpleMailMessage message = new SimpleMailMessage();
@@ -169,9 +192,10 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
     
+    @Async
     public void sendTestPassedMail(String toEmail, String name, String title) {
 
         SimpleMailMessage message = new SimpleMailMessage();
@@ -192,9 +216,10 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
     
+    @Async
     public void sendTestFailedMail(String toEmail, String name, String title) {
 
         SimpleMailMessage message = new SimpleMailMessage();
@@ -214,7 +239,7 @@ public class EmailService {
                 "Best Regards,\nEduPlatform Team"
         );
 
-        mailSender.send(message);
+        sendQuietly(message);
     }
     
     

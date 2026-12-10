@@ -1,6 +1,5 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,7 +15,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.Course;
 import com.example.demo.entity.CourseHighlight;
 import com.example.demo.entity.Teacher;
@@ -42,31 +43,44 @@ public class TeacherCourseController {
 	@Autowired
 	private CourseModuleRepository moduleRepo;
 
-	private static final String UPLOAD_BASE = System.getProperty("user.dir") + File.separator + "uploads";
+	@Autowired
+	private FileStorageService fileStorage;
+
+	private static Integer sessionTeacherId(HttpSession session) {
+		return (Integer) session.getAttribute("teacherId");
+	}
+
+	private Teacher sessionTeacher(HttpSession session) {
+		Integer teacherId = sessionTeacherId(session);
+		return teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
+	}
+
+	/** Returns the course only if it exists and belongs to the given teacher, otherwise null. */
+	private Course ownedCourse(Integer courseId, Integer teacherId) {
+		if (courseId == null || teacherId == null) {
+			return null;
+		}
+		Course course = courseRepo.findById(courseId).orElse(null);
+		if (course == null || course.getTeacher() == null
+				|| !teacherId.equals(course.getTeacher().getTeacherId())) {
+			return null;
+		}
+		return course;
+	}
 
 	// ===== COURSE MANAGEMENT =====
 	@GetMapping("/teacher-course")
 	public String courseManagement(Model model, HttpSession session) {
 
-		Integer teacherId = 1;
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
 
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
-
-//		Boolean loggedIn = (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//
-//		if (loggedIn == null || !loggedIn || teacherId == null) {
-//		    return "redirect:/teacher-auth";
-//		}
-//
-//		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
-//		if (teacher == null) {
-//		    session.invalidate();
-//		    return "redirect:/teacher-auth";
-//		}
-
-		// ✅ ONLY fetch NON-DELETED courses
-		List<Course> courses = courseRepo.findByTeacherTeacherIdAndStatusNot(teacherId, CourseStatus.DELETED);
+		// ONLY fetch NON-DELETED courses
+		List<Course> courses = courseRepo.findByTeacherTeacherIdAndStatusNot(teacher.getTeacherId(),
+				CourseStatus.DELETED);
 
 		model.addAttribute("courses", courses);
 		model.addAttribute("teacher", teacher);
@@ -77,12 +91,12 @@ public class TeacherCourseController {
 	public String createOrEditCourse(@RequestParam(required = false) Integer courseId,
 			@RequestParam(required = false) Integer editModule, @RequestParam(required = false) Integer openModule,
 			@RequestParam(required = false) Integer openLesson, @RequestParam(required = false) Integer openQuiz,
-			Model model) {
+			Model model, HttpSession session) {
 
 		Course course;
 
 		if (courseId != null) {
-			course = courseRepo.findById(courseId).orElse(null);
+			course = ownedCourse(courseId, sessionTeacherId(session));
 			if (course == null) {
 				return "redirect:/teacher-course";
 			}
@@ -103,21 +117,14 @@ public class TeacherCourseController {
 	public String saveCourse(@ModelAttribute Course formCourse,
 			@RequestParam(value = "thumbnailFile", required = false) MultipartFile thumbnail,
 			@RequestParam String action, @RequestParam(required = false) List<String> highlightTexts, Model model,
-			HttpSession session) throws IOException {
+			HttpSession session, RedirectAttributes ra) throws IOException {
 
-		Integer teacherId = 1;
-//		Boolean loggedIn = (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-//	Integer teacherId = (Integer) session.getAttribute("teacherId");
-//
-//		if (loggedIn == null || !loggedIn || teacherId == null) {
-//		    return "redirect:/teacher-auth";
-//		}
-//
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
-//		if (teacher == null) {
-//		    session.invalidate();
-//		    return "redirect:/teacher-auth";
-//		}
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
+		Integer teacherId = teacher.getTeacherId();
 
 		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			model.addAttribute("error", "You are blocked by admin. No activity allowed.");
@@ -131,7 +138,7 @@ public class TeacherCourseController {
 			return "teacher-creates-course";
 		}
 
-		/* ================= HIGHLIGHT VALIDATION (HERE) ================= */
+		/* ================= HIGHLIGHT VALIDATION ================= */
 
 		if (highlightTexts != null) {
 
@@ -150,8 +157,11 @@ public class TeacherCourseController {
 		/* ================= CREATE vs UPDATE ================= */
 
 		if (formCourse.getCourseId() != null) {
-			// UPDATE
-			course = courseRepo.findById(formCourse.getCourseId()).orElseThrow();
+			// UPDATE - only the owning teacher may edit
+			course = ownedCourse(formCourse.getCourseId(), teacherId);
+			if (course == null) {
+				return "redirect:/teacher-course";
+			}
 
 			course.setTitle(formCourse.getTitle());
 			course.setDescription(formCourse.getDescription());
@@ -185,16 +195,20 @@ public class TeacherCourseController {
 
 		/* ================= SAVE COURSE FIRST (NO HIGHLIGHTS) ================= */
 
-		course = courseRepo.save(course); // 🔥 ID guaranteed here
+		course = courseRepo.save(course); // ID guaranteed here
 
 		/* ================= THUMBNAIL ================= */
 
+		String thumbnailError = null;
 		if (thumbnail != null && !thumbnail.isEmpty()) {
-			String path = saveThumbnail(thumbnail, course.getCourseId());
-			course.setThumbnailURL(path);
+			try {
+				course.setThumbnailURL(saveThumbnail(thumbnail, course.getCourseId()));
+			} catch (IllegalArgumentException e) {
+				thumbnailError = e.getMessage();
+			}
 		}
 
-		/* ================= HIGHLIGHTS (SAFE & FINAL) ================= */
+		/* ================= HIGHLIGHTS ================= */
 
 		course.getHighlights().clear(); // orphanRemoval = true
 
@@ -202,7 +216,7 @@ public class TeacherCourseController {
 			for (String text : highlightTexts) {
 				if (text != null && !text.trim().isEmpty()) {
 					CourseHighlight h = new CourseHighlight();
-					h.setCourse(course); // 🔥 NEVER NULL
+					h.setCourse(course);
 					h.setText(text.trim());
 					course.getHighlights().add(h);
 				}
@@ -215,19 +229,26 @@ public class TeacherCourseController {
 
 		/* ================= REDIRECT ================= */
 
+		if (thumbnailError != null) {
+			ra.addFlashAttribute("error", "Course saved, but the thumbnail was rejected: " + thumbnailError);
+			return "redirect:/teacher-creates-course?courseId=" + course.getCourseId();
+		}
+
 		if ("publish".equals(action)) {
 			return "redirect:/teacher-course";
 		}
 
-		model.addAttribute("highlightTexts", highlightTexts);
 		return "redirect:/teacher-creates-course?courseId=" + course.getCourseId();
 	}
 
 	@GetMapping("/teacher-course/edit/{id}")
-	public String editCourse(@PathVariable Integer id) {
+	public String editCourse(@PathVariable Integer id, HttpSession session) {
 
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
 
 		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			return "redirect:/teacher-course?error=blocked";
@@ -235,43 +256,37 @@ public class TeacherCourseController {
 
 		if (teacher.getStatus() == TeacherStatus.SUSPENDED) {
 			return "redirect:/teacher-course?error=suspended";
+		}
+
+		if (ownedCourse(id, teacher.getTeacherId()) == null) {
+			return "redirect:/teacher-course";
 		}
 
 		return "redirect:/teacher-creates-course?courseId=" + id;
 	}
 
 	@PostMapping("/teacher-course/delete/{id}")
-	public String deleteCourse(@PathVariable("id") Integer courseId,
+	public String deleteCourse(@PathVariable("id") Integer courseId, HttpSession session) {
 
-			HttpSession session) {
-		Integer teacherId = 1;
-//
-//		 Boolean loggedIn =
-//		            (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-//		    Integer teacherId =
-//		            (Integer) session.getAttribute("teacherId");
-//
-//		    if (loggedIn == null || !loggedIn || teacherId == null) {
-//		        return "redirect:/teacher-auth";
-//		    }
+		Course course = ownedCourse(courseId, sessionTeacherId(session));
 
-		Course course = courseRepo.findById(courseId).orElse(null);
-
-		if (course != null && course.getTeacher().getTeacherId().equals(teacherId)) {
-
+		if (course != null) {
 			course.setStatus(CourseStatus.DELETED);
 			courseRepo.save(course);
-			return "redirect:/teacher-course";
 		}
 
 		return "redirect:/teacher-course";
 	}
 
 	@PostMapping("/teacher-course/status")
-	public String updateCourseStatus(@RequestParam Integer courseId, @RequestParam String action) {
+	public String updateCourseStatus(@RequestParam Integer courseId, @RequestParam String action,
+			HttpSession session) {
 
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
 
 		if (teacher.getStatus() == TeacherStatus.BLOCKED) {
 			return "redirect:/teacher-course?error=blocked";
@@ -281,7 +296,10 @@ public class TeacherCourseController {
 			return "redirect:/teacher-course?error=suspended";
 		}
 
-		Course course = courseRepo.findById(courseId).orElseThrow();
+		Course course = ownedCourse(courseId, teacher.getTeacherId());
+		if (course == null) {
+			return "redirect:/teacher-course";
+		}
 
 		if ("publish".equals(action)) {
 			course.setStatus(CourseStatus.PUBLISHED);
@@ -294,41 +312,36 @@ public class TeacherCourseController {
 		return "redirect:/teacher-course";
 	}
 
+	/** Stored as /uploads/course-thumbnails/{courseId}/{timestamp}_{name} (same layout as before). */
 	private String saveThumbnail(MultipartFile file, Integer courseId) throws IOException {
-
-		String folderPath = UPLOAD_BASE + File.separator + "course-thumbnails" + File.separator + courseId;
-
-		File dir = new File(folderPath);
-		if (!dir.exists()) {
-			dir.mkdirs(); // this WILL create full path
-		}
-
-		String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-
-		File destination = new File(dir, fileName);
-
-		file.transferTo(destination);
-
-		// what we store in DB (relative URL)
-		return "/uploads/course-thumbnails/" + courseId + "/" + fileName;
+		return fileStorage.store(file, "course-thumbnails/" + courseId, FileStorageService.Kind.IMAGE);
 	}
 
 	@PostMapping("/teacher-course/thumbnail")
-	public String updateThumbnail(@RequestParam Integer courseId, @RequestParam MultipartFile thumbnailFile)
+	public String updateThumbnail(@RequestParam Integer courseId,
+			@RequestParam(required = false) MultipartFile thumbnailFile, HttpSession session, RedirectAttributes ra)
 			throws IOException {
 
-		Course course = courseRepo.findById(courseId).orElseThrow();
-		String path = saveThumbnail(thumbnailFile, courseId);
-		course.setThumbnailURL(path);
+		Course course = ownedCourse(courseId, sessionTeacherId(session));
+		if (course == null) {
+			return "redirect:/teacher-course";
+		}
+
+		try {
+			course.setThumbnailURL(saveThumbnail(thumbnailFile, courseId));
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("error", e.getMessage());
+			return "redirect:/teacher-creates-course?courseId=" + courseId;
+		}
 		courseRepo.save(course);
 
-		return "redirect:/teacher-creates-course?courseId=" + courseId + "&msg-thumbnail_updated";
+		return "redirect:/teacher-creates-course?courseId=" + courseId + "&msg=thumbnail_updated";
 	}
 
 	@GetMapping("/teacher-course/analytics/{id}")
-	public String courseAnalytics(@PathVariable Integer id, Model model) {
+	public String courseAnalytics(@PathVariable Integer id, Model model, HttpSession session) {
 
-		Course course = courseRepo.findById(id).orElse(null);
+		Course course = ownedCourse(id, sessionTeacherId(session));
 
 		if (course == null) {
 			return "redirect:/teacher-course";

@@ -1,12 +1,9 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -18,9 +15,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.example.demo.Service.ChatDirectoryService;
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.Announcement;
-import com.example.demo.entity.ChatUser;
 import com.example.demo.entity.Course;
 import com.example.demo.entity.CourseFeedback;
 import com.example.demo.entity.Enrollment;
@@ -31,7 +30,6 @@ import com.example.demo.enums.AnnouncementType;
 import com.example.demo.enums.TeacherStatus;
 import com.example.demo.enums.UserType;
 import com.example.demo.repository.AnnouncementRepository;
-import com.example.demo.repository.ChatUserRepository;
 import com.example.demo.repository.CourseFeedbackRepository;
 import com.example.demo.repository.CourseRepository;
 import com.example.demo.repository.EnrollmentRepository;
@@ -69,11 +67,12 @@ public class TeacherController {
 	@Autowired
 	private CourseRepository courseRepo;
 
-	
 	@Autowired
-	private ChatUserRepository chatUserRepo;
+	private ChatDirectoryService chatDirectory;
 
-	
+	@Autowired
+	private FileStorageService fileStorage;
+
 	private boolean isBlocked(Teacher teacher) {
 		return teacher.getStatus() == TeacherStatus.BLOCKED;
 	}
@@ -82,39 +81,29 @@ public class TeacherController {
 		return teacher.getStatus() == TeacherStatus.SUSPENDED;
 	}
 
+	/** The logged-in teacher (AuthInterceptor guarantees "teacherId" is set), or null if the row is gone. */
+	private Teacher sessionTeacher(HttpSession session) {
+		Integer teacherId = (Integer) session.getAttribute("teacherId");
+		return teacherId == null ? null : teacherRepo.findById(teacherId).orElse(null);
+	}
+
 	@GetMapping("/teacher-students")
 	public String teacherStudents(HttpSession session, Model model) {
 
-		Integer teacherId = 1;
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//		if (teacherId == null) {
-//			return "redirect:/teacher-auth";
-//		}
-
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Teacher teacher = sessionTeacher(session);
 		if (teacher == null) {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
+		Integer teacherId = teacher.getTeacherId();
 
 		List<Enrollment> enrollments = enrollmentRepo.findByTeacherId(teacherId);
 
-	
 		Map<Integer, Integer> chatUserMap = new HashMap<>();
 
-		for (var e : enrollments) {
-
-		    ChatUser u = chatUserRepo
-		        .findByRefIdAndType(e.getStudent().getStudid(), UserType.STUDENT)
-		        .orElseGet(() -> {
-		            ChatUser newUser = new ChatUser();
-		            newUser.setRefId(e.getStudent().getStudid());
-		            newUser.setType(UserType.STUDENT);
-		            return chatUserRepo.save(newUser);
-		        });
-
-		    chatUserMap.put(e.getStudent().getStudid(), u.getId());
-		}
+		List<Integer> studentIds = enrollments.stream().map(e -> e.getStudent().getStudid()).toList();
+		chatDirectory.getOrCreateAll(studentIds, UserType.STUDENT)
+				.forEach((studid, u) -> chatUserMap.put(studid, u.getId()));
 
 		model.addAttribute("chatUserMap", chatUserMap);
 		model.addAttribute("teacher", teacher);
@@ -123,20 +112,15 @@ public class TeacherController {
 		return "teacher-students";
 	}
 
-
 	@GetMapping("/teacher-feedback")
 	public String teacherFeedback(HttpSession session, Model model) {
 
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//		if (teacherId == null)
-//			return "redirect:/teacher-auth";
-
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Teacher teacher = sessionTeacher(session);
 		if (teacher == null) {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
+		Integer teacherId = teacher.getTeacherId();
 
 		List<CourseFeedback> feedbacks = feedbackRepo.findByTeacherId(teacherId);
 
@@ -144,7 +128,7 @@ public class TeacherController {
 		Map<Course, List<CourseFeedback>> courseFeedbackMap = feedbacks.stream()
 				.collect(Collectors.groupingBy(CourseFeedback::getCourse));
 
-		// ⭐ NEW: calculate average rating per course
+		// average rating per course
 		Map<Integer, Double> avgRatingMap = courseFeedbackMap.entrySet().stream()
 				.collect(Collectors.toMap(e -> e.getKey().getCourseId(),
 						e -> e.getValue().stream().mapToInt(CourseFeedback::getRating).average().orElse(0.0)));
@@ -160,22 +144,13 @@ public class TeacherController {
 	@GetMapping("/teacher-profile")
 	public String teacherProfile(HttpSession session, Model model) {
 
-//		Boolean loggedIn = (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-
-		Integer teacherId = 1; // remove this when testing done
-
-//		if (loggedIn == null || !loggedIn || teacherId == null) {
-//			return "redirect:/teacher-auth";
-//		}
-
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Teacher teacher = sessionTeacher(session);
 		if (teacher == null) {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
 
-		TeacherProfile profile = teacherProfileRepo.findByTeacherTeacherId(teacherId);
+		TeacherProfile profile = teacherProfileRepo.findByTeacherTeacherId(teacher.getTeacherId());
 
 		if (profile == null) {
 			profile = new TeacherProfile();
@@ -191,21 +166,13 @@ public class TeacherController {
 	@PostMapping("/teacher-profile")
 	public String editTeacherProfile(@ModelAttribute("profile") TeacherProfile teacherProfile, HttpSession session) {
 
-		Integer teacherId = 1;// demo
-//		Boolean loggedIn = (Boolean) session.getAttribute("TEACHER_LOGGED_IN");
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//
-//		if (loggedIn == null || !loggedIn || teacherId == null) {
-//			return "redirect:/teacher-auth";
-//		}
-
-		Teacher teacher = teacherRepo.findById(teacherId).orElse(null);
+		Teacher teacher = sessionTeacher(session);
 		if (teacher == null) {
 			session.invalidate();
 			return "redirect:/teacher-auth";
 		}
 
-		TeacherProfile profile = teacherProfileRepo.findByTeacherTeacherId(teacherId);
+		TeacherProfile profile = teacherProfileRepo.findByTeacherTeacherId(teacher.getTeacherId());
 
 		if (profile == null) {
 			profile = new TeacherProfile();
@@ -223,14 +190,15 @@ public class TeacherController {
 	}
 
 	@PostMapping("/teacher-profile/upload-image")
-	public String uploadTeacherProfileImage(@RequestParam("image") MultipartFile file, HttpSession session)
-			throws Exception {
-//
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//		if (teacherId == null)
-//			return "redirect:/teacher-auth";
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+	public String uploadTeacherProfileImage(@RequestParam(value = "image", required = false) MultipartFile file,
+			HttpSession session, RedirectAttributes ra) throws IOException {
+
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
+		Integer teacherId = teacher.getTeacherId();
 
 		TeacherProfile profile = teacherProfileRepo.findByTeacherTeacherId(teacherId);
 
@@ -239,15 +207,15 @@ public class TeacherController {
 			profile.setTeacher(teacher);
 		}
 
-		String uploadDir = "uploads/teacher/";
-		Files.createDirectories(Paths.get(uploadDir));
+		try {
+			// stored as /uploads/teacher/teacher_{id}_{timestamp}_{name} (same layout as before)
+			String url = fileStorage.store(file, "teacher", FileStorageService.Kind.IMAGE, "teacher_" + teacherId);
+			profile.setProfileImage(url);
+		} catch (IllegalArgumentException e) {
+			ra.addFlashAttribute("uploadError", e.getMessage());
+			return "redirect:/teacher-profile";
+		}
 
-		String fileName = "teacher_" + teacherId + "_" + System.currentTimeMillis() + "_" + file.getOriginalFilename();
-
-		Path path = Paths.get(uploadDir + fileName);
-		Files.write(path, file.getBytes());
-
-		profile.setProfileImage("/" + uploadDir + fileName);
 		teacherProfileRepo.save(profile);
 
 		return "redirect:/teacher-profile";
@@ -262,11 +230,12 @@ public class TeacherController {
 	@GetMapping("/teacher-activity")
 	public String teacherNotesAndAnnoucments(Model model, HttpSession session) {
 
-		Integer teacherId = 1;
-//		Integer teacherId = (Integer) session.getAttribute("teacherId");
-//		if (teacherId == null)
-//			return "redirect:/teacher-auth";
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
+		Integer teacherId = teacher.getTeacherId();
 
 		model.addAttribute("myAnnouncements",
 				announcementRepo.findByTeacherTeacherIdAndActiveTrueOrderByCreatedAtDesc(teacherId));
@@ -283,10 +252,14 @@ public class TeacherController {
 	@PostMapping("/teacher-announcement/create")
 	public String createTeacherAnnouncement(@RequestParam(required = false) Integer courseId,
 			@RequestParam String title, @RequestParam String message,
-			@RequestParam(required = false) MultipartFile file, HttpSession session) throws IOException {
+			@RequestParam(required = false) MultipartFile file, HttpSession session, RedirectAttributes ra)
+			throws IOException {
 
-		Integer teacherId = 1;
-		Teacher teacher = teacherRepo.findById(teacherId).orElseThrow();
+		Teacher teacher = sessionTeacher(session);
+		if (teacher == null) {
+			session.invalidate();
+			return "redirect:/teacher-auth";
+		}
 
 		if (isBlocked(teacher)) {
 			return "redirect:/teacher-activity?error=blocked";
@@ -305,34 +278,35 @@ public class TeacherController {
 
 		if (courseId != null) {
 			Course course = courseRepo.findById(courseId).orElse(null);
+			// a teacher may only target their own course
+			if (course == null || course.getTeacher() == null
+					|| !teacher.getTeacherId().equals(course.getTeacher().getTeacherId())) {
+				return "redirect:/teacher-activity";
+			}
 			a.setCourse(course);
 		}
 
 		if (file != null && !file.isEmpty()) {
-
-			String dir = System.getProperty("user.dir") + "/uploads/announcements/";
-			Files.createDirectories(Paths.get(dir));
-
-			String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-			file.transferTo(new File(dir + fileName));
-
-			a.setAttachmentUrl("/uploads/announcements/" + fileName);
-			a.setAttachmentName(file.getOriginalFilename());
+			String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+			String lower = original.toLowerCase(Locale.ROOT);
+			boolean image = lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+					|| lower.endsWith(".gif") || lower.endsWith(".webp");
+			try {
+				String url = fileStorage.store(file, "announcements",
+						image ? FileStorageService.Kind.IMAGE : FileStorageService.Kind.DOCUMENT);
+				a.setAttachmentUrl(url);
+				// display name only (escaped by Thymeleaf); keep just the last path segment
+				String displayName = original.replace('\\', '/');
+				displayName = displayName.substring(displayName.lastIndexOf('/') + 1);
+				a.setAttachmentName(displayName.length() > 200 ? displayName.substring(0, 200) : displayName);
+			} catch (IllegalArgumentException e) {
+				ra.addFlashAttribute("uploadError", e.getMessage());
+				return "redirect:/teacher-activity";
+			}
 		}
 
 		announcementRepo.save(a);
 
 		return "redirect:/teacher-activity?created";
-	}
-
-	@GetMapping("/test-teacher-login")
-	public String testTeacherLogin(HttpSession session) {
-
-		// simulate logged-in teacher (TESTING ONLY)
-		session.setAttribute("TEACHER_LOGGED_IN", true);
-		session.setAttribute("teacherId", 1); // must exist in DB
-		session.setAttribute("teacherName", "Test Teacher");
-
-		return "redirect:/teacher-dashboard";
 	}
 }

@@ -10,4 +10,6 @@ public interface TestAnswerRepository extends JpaRepository<TestAnswer, Integer>
 
 	List<TestAnswer> findByAttempt_Id(Integer attemptId);
 
+	boolean existsByQuestion_QuestionId(Integer questionId);
+
 }

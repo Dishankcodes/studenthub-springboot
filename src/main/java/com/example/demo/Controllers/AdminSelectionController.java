@@ -1,12 +1,16 @@
 package com.example.demo.Controllers;
 
-import java.io.File;
-import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.Service.EmailService;
+import com.example.demo.Service.FileStorageService;
 import com.example.demo.entity.CertificateTemplate;
 import com.example.demo.entity.InternshipApplication;
 import com.example.demo.entity.InternshipCertificate;
@@ -35,6 +40,8 @@ import com.lowagie.text.pdf.PdfWriter;
 @Controller
 public class AdminSelectionController {
 
+	private static final Logger log = LoggerFactory.getLogger(AdminSelectionController.class);
+
 	@Autowired
 	private ApplicationRepository applicationRepo;
 
@@ -46,6 +53,9 @@ public class AdminSelectionController {
 
 	@Autowired
 	private EmailService emailService;
+
+	@Autowired
+	private FileStorageService storage;
 
 	@GetMapping("/admin-final-selection")
 	public String finalSelection(@RequestParam Integer internshipId, Model model) {
@@ -67,180 +77,154 @@ public class AdminSelectionController {
 				.orElse(null);
 
 		if (app != null) {
+			// save the status change first, then notify (mail failures must not lose the update)
 			app.setStatus(ApplicationStatus.SELECTED);
+			applicationRepo.save(app);
 
 			Internships i = app.getInternship();
-
-			emailService.sendOfferLetter(
-			        app.getEmail(),
-			        app.getFullName(),
-			        i.getTitle(),
-			        i.getRole(),
-			        i.getType(),
-			        i.getLocation(),
-			        i.getStipend(),
-			        i.getDuration(),
-			        i.getStartDate()
-			);
-			applicationRepo.save(app);
+			try {
+				emailService.sendOfferLetter(app.getEmail(), app.getFullName(), i.getTitle(), i.getRole(),
+						i.getType(), i.getLocation(), i.getStipend(), i.getDuration(), i.getStartDate());
+			} catch (RuntimeException e) {
+				log.warn("Offer letter mail failed for application {}: {}", app.getId(), e.getMessage());
+			}
 		}
 
 		return "redirect:/admin-final-selection?internshipId=" + internshipId;
 	}
 
 	@PostMapping("/admin/give-badge")
-	public String giveBadge(@RequestParam Integer appId,
-	                        @RequestParam String badgeTitle,
-	                        RedirectAttributes ra) {
+	public String giveBadge(@RequestParam Integer appId, @RequestParam String badgeTitle, RedirectAttributes ra) {
 
-	    InternshipApplication app = applicationRepo.findById(appId).orElse(null);
+		InternshipApplication app = applicationRepo.findById(appId).orElse(null);
 
-	    if (app != null) {
-	        app.setBadgeGiven(true);
-	        app.setBadgeTitle(badgeTitle);
+		if (app == null) {
+			ra.addFlashAttribute("error", "Application not found");
+			return "redirect:/manage-internships";
+		}
 
-	        applicationRepo.save(app);
+		app.setBadgeGiven(true);
+		app.setBadgeTitle(badgeTitle);
+		applicationRepo.save(app);
 
-	        
-	        ra.addFlashAttribute("msg",
-	                "🏆 Badge '" + badgeTitle + "' awarded to " + app.getFullName());
-	    }
+		ra.addFlashAttribute("msg", "🏆 Badge '" + badgeTitle + "' awarded to " + app.getFullName());
 
-	    return "redirect:/admin-final-selection?internshipId=" + app.getInternship().getId();
+		return "redirect:/admin-final-selection?internshipId=" + app.getInternship().getId();
 	}
 
-
-	private String generateInternshipPdf(Student student, Internships internship, CertificateTemplate template) throws Exception {
-
-	    String baseDir = System.getProperty("user.dir") + "/uploads/certificates/student-" 
-	            + student.getStudid() + "/internship-" + internship.getId();
-
-	    File dir = new File(baseDir);
-	    if (!dir.exists()) dir.mkdirs();
-
-	    String pdfPath = baseDir + "/internship-certificate.pdf";
-
-	    // ✅ Landscape page
-	    com.lowagie.text.Rectangle pageSize = PageSize.A4.rotate();
-
-	    Document document = new Document(pageSize);
-	    PdfWriter writer = PdfWriter.getInstance(document, new FileOutputStream(pdfPath));
-
-	    document.open();
-
-	 
-	    if (template.getBackgroundImage() != null) {
-	        String bgPath = System.getProperty("user.dir") + template.getBackgroundImage();
-	        File bgFile = new File(bgPath);
-
-	        if (bgFile.exists()) {
-	            Image bg = Image.getInstance(bgPath);
-	            bg.scaleAbsolute(pageSize.getWidth(), pageSize.getHeight());
-	            bg.setAbsolutePosition(0, 0);
-	            writer.getDirectContentUnder().addImage(bg);
-	        }
-	    }
-
-	    PdfContentByte text = writer.getDirectContent();
-
-	    BaseFont bold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.WINANSI, BaseFont.EMBEDDED);
-	    BaseFont normal = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.EMBEDDED);
-
-	    float centerX = pageSize.getWidth() / 2;
-	    float centerY = pageSize.getHeight() / 2;
-
-
-	    text.beginText();
-	    text.setFontAndSize(bold, 34);
-	    text.showTextAligned(Element.ALIGN_CENTER,
-	            student.getFullname().toUpperCase(),
-	            centerX, centerY + 20, 0);
-	    text.endText();
-
-
-	    text.beginText();
-	    text.setFontAndSize(normal, 16);
-	    text.showTextAligned(Element.ALIGN_CENTER,
-	            "has successfully completed the Internship Program as " + internship.getRole(),
-	            centerX, centerY - 40, 0);
-	    text.endText();
-
-	    text.beginText();
-	    text.setFontAndSize(normal, 12);
-	    text.showTextAligned(Element.ALIGN_LEFT,
-	            "Issued on: " + LocalDate.now(),
-	            pageSize.getWidth() - 150, 100, 0);
-	    text.endText();
-
-	    
-	    if (template.getSignatureImage() != null) {
-	        String signPath = System.getProperty("user.dir") + template.getSignatureImage();
-	        File signFile = new File(signPath);
-
-	        if (signFile.exists()) {
-	            Image sign = Image.getInstance(signPath);
-	            sign.scaleToFit(150, 80);
-
-	  
-	            sign.setAbsolutePosition(pageSize.getWidth() - 200, 120);
-	            document.add(sign);
-	        }
-	    }
-
-	    document.close();
-
-	    return "/uploads/certificates/student-" + student.getStudid()
-	            + "/internship-" + internship.getId()
-	            + "/internship-certificate.pdf";
+	/** Loads an image referenced by a public "/uploads/..." URL, or null if it is missing on disk. */
+	private Image loadUploadedImage(String publicUrl) throws Exception {
+		Path p = storage.toPath(publicUrl);
+		if (p == null || !Files.isRegularFile(p)) {
+			return null;
+		}
+		return Image.getInstance(p.toString());
 	}
-	
+
+	private String generateInternshipPdf(Student student, Internships internship, CertificateTemplate template)
+			throws Exception {
+
+		// NOTE: keep the "certificates/student-{id}/..." layout - access control relies on it
+		String subDir = "certificates/student-" + student.getStudid() + "/internship-" + internship.getId();
+		Path pdfPath = storage.dir(subDir).resolve("internship-certificate.pdf");
+
+		com.lowagie.text.Rectangle pageSize = PageSize.A4.rotate();
+		Document document = new Document(pageSize);
+
+		try (OutputStream out = Files.newOutputStream(pdfPath)) {
+			PdfWriter writer = PdfWriter.getInstance(document, out);
+			document.open();
+			try {
+				Image bg = loadUploadedImage(template.getBackgroundImage());
+				if (bg != null) {
+					bg.scaleAbsolute(pageSize.getWidth(), pageSize.getHeight());
+					bg.setAbsolutePosition(0, 0);
+					writer.getDirectContentUnder().addImage(bg);
+				}
+
+				PdfContentByte text = writer.getDirectContent();
+
+				BaseFont bold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.WINANSI, BaseFont.EMBEDDED);
+				BaseFont normal = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.EMBEDDED);
+
+				float centerX = pageSize.getWidth() / 2;
+				float centerY = pageSize.getHeight() / 2;
+
+				String fullName = student.getFullname() != null ? student.getFullname().toUpperCase() : "";
+
+				text.beginText();
+				text.setFontAndSize(bold, 34);
+				text.showTextAligned(Element.ALIGN_CENTER, fullName, centerX, centerY + 20, 0);
+				text.endText();
+
+				text.beginText();
+				text.setFontAndSize(normal, 16);
+				text.showTextAligned(Element.ALIGN_CENTER,
+						"has successfully completed the Internship Program as " + internship.getRole(), centerX,
+						centerY - 40, 0);
+				text.endText();
+
+				text.beginText();
+				text.setFontAndSize(normal, 12);
+				text.showTextAligned(Element.ALIGN_LEFT, "Issued on: " + LocalDate.now(),
+						pageSize.getWidth() - 150, 100, 0);
+				text.endText();
+
+				Image sign = loadUploadedImage(template.getSignatureImage());
+				if (sign != null) {
+					sign.scaleToFit(150, 80);
+					sign.setAbsolutePosition(pageSize.getWidth() - 200, 120);
+					document.add(sign);
+				}
+			} finally {
+				if (document.isOpen()) {
+					document.close();
+				}
+			}
+		}
+
+		return "/uploads/" + subDir + "/internship-certificate.pdf";
+	}
+
 	@PostMapping("/admin/give-certificate")
-	public String giveCertificate(@RequestParam Integer appId,
-	                             @RequestParam Integer templateId,
-	                             RedirectAttributes ra) throws Exception{
+	@Transactional
+	public String giveCertificate(@RequestParam Integer appId, @RequestParam Integer templateId,
+			RedirectAttributes ra) throws Exception {
 
-	    InternshipApplication app = applicationRepo.findById(appId).orElse(null);
+		InternshipApplication app = applicationRepo.findById(appId).orElse(null);
 
-	    if (app == null) {
-	        ra.addFlashAttribute("error", "Application not found");
-	        return "redirect:/admin-final-selection";
-	    }
+		if (app == null) {
+			ra.addFlashAttribute("error", "Application not found");
+			return "redirect:/manage-internships";
+		}
 
-	    CertificateTemplate template = templateRepo.findById(templateId).orElse(null);
+		Integer internshipId = app.getInternship().getId();
 
-	    if (template == null) {
-	        ra.addFlashAttribute("error", "Template not found");
-	        return "redirect:/admin-final-selection";
-	    }
+		CertificateTemplate template = templateRepo.findById(templateId).orElse(null);
 
-	    // ✅ CREATE CERTIFICATE
-	    InternshipCertificate cert = new InternshipCertificate();
-	    cert.setStudent(app.getStudent());
-	    cert.setInternship(app.getInternship());
-	    cert.setTemplate(template);
-	    cert.setIssuedAt(LocalDate.now());
-	    cert.setCertificateNumber("INT-" + System.currentTimeMillis());
-	    String pdfPath = generateInternshipPdf(
-	            app.getStudent(),
-	            app.getInternship(),
-	            template
-	    );
+		if (template == null) {
+			ra.addFlashAttribute("error", "Template not found");
+			return "redirect:/admin-final-selection?internshipId=" + internshipId;
+		}
 
-	    cert.setPdfPath(pdfPath);
+		InternshipCertificate cert = new InternshipCertificate();
+		cert.setStudent(app.getStudent());
+		cert.setInternship(app.getInternship());
+		cert.setTemplate(template);
+		cert.setIssuedAt(LocalDate.now());
+		cert.setCertificateNumber("INT-" + System.currentTimeMillis());
+		cert.setPdfPath(generateInternshipPdf(app.getStudent(), app.getInternship(), template));
 
-	    internshipCertRepo.save(cert);
+		internshipCertRepo.save(cert);
 
-	
-	    app.setCertificateGenerated(true);
-	    app.setCertificateTemplateId(templateId);
-	    app.setStatus(ApplicationStatus.COMPLETED); // 🔥 IMPORTANT
+		app.setCertificateGenerated(true);
+		app.setCertificateTemplateId(templateId);
+		app.setStatus(ApplicationStatus.COMPLETED);
 
-	    applicationRepo.save(app);
+		applicationRepo.save(app);
 
+		ra.addFlashAttribute("msg", "🎓 Internship completed & certificate generated for " + app.getFullName());
 
-	    ra.addFlashAttribute("msg",
-	            "🎓 Internship completed & certificate generated for " + app.getFullName());
-
-	    return "redirect:/admin-final-selection?internshipId=" + app.getInternship().getId();
+		return "redirect:/admin-final-selection?internshipId=" + internshipId;
 	}
 }
