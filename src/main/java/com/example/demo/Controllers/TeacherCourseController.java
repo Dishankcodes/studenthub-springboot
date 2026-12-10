@@ -8,6 +8,8 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.hibernate.Hibernate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -97,6 +99,8 @@ public class TeacherCourseController {
 		return "teacher-courses";
 	}
 
+	// read-only transaction: the lazy collections used below (and by the page) load inside it
+	@Transactional(readOnly = true)
 	@GetMapping("/teacher-creates-course")
 	public String createOrEditCourse(@RequestParam(required = false) Integer courseId,
 			@RequestParam(required = false) Integer editModule, @RequestParam(required = false) Integer openModule,
@@ -110,6 +114,9 @@ public class TeacherCourseController {
 			if (course == null) {
 				return "redirect:/teacher-course";
 			}
+			// the editor shows highlights and every module with its lessons
+			Hibernate.initialize(course.getHighlights());
+			course.getModules().forEach(m -> Hibernate.initialize(m.getLessons()));
 		} else {
 			course = new Course();
 		}
@@ -123,6 +130,7 @@ public class TeacherCourseController {
 		return "teacher-creates-course";
 	}
 
+	@Transactional
 	@PostMapping("/teacher-creates-course")
 	public String saveCourse(@ModelAttribute Course formCourse,
 			@RequestParam(value = "thumbnailFile", required = false) MultipartFile thumbnail,
@@ -343,6 +351,8 @@ public class TeacherCourseController {
 		return "redirect:/teacher-creates-course?courseId=" + courseId + "&msg=thumbnail_updated";
 	}
 
+	// read-only transaction: the lazy collections used below (and by the page) load inside it
+	@Transactional(readOnly = true)
 	@GetMapping("/teacher-course/analytics/{id}")
 	public String courseAnalytics(@PathVariable Integer id, Model model, HttpSession session) {
 
